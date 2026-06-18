@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centro de Control · Alumbrado Público · García, N.L.</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;background:#2a0f18;}
+
+/* ── TOP HEADER ── */
+#header{
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(90deg,#3a0c1c 0%,#7a1f3d 100%);
+  padding:0 20px;height:56px;flex-shrink:0;
+  border-bottom:3px solid #c9a24e;
+}
+#header-left{display:flex;align-items:center;gap:14px;}
+#logo{width:176px;height:44px;padding:0;margin:0;border:0;
+  background:transparent;box-shadow:none;border-radius:0;overflow:visible;
+  display:flex;align-items:center;justify-content:flex-start;flex:0 0 176px}
+#logo img{display:block;width:176px;max-width:176px;height:auto;max-height:92px;
+  object-fit:contain;object-position:left center;
+  filter:brightness(0) invert(1) drop-shadow(0 1px 1px rgba(7, 208, 235, 0.15));opacity:.97}
+#header-title h1{font-size:17px;font-weight:700;color:#fff;letter-spacing:.2px;}
+#header-title p{font-size:11px;color:#e3aebd;}
+#live-btn{background:#065f46;border:none;color:#6ee7b7;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#34d399;animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+* Logo frame limpio — sin recuadro */
+.brandLogoFrame{
+  width:176px;height:44px;padding:0;margin:0;border:0;
+  background:transparent;box-shadow:none;border-radius:0;overflow:visible;
+  display:flex;align-items:center;justify-content:flex-start;flex:0 0 176px
+}
+
+.brand img,.brandLogoFrame img{
+  display:block;width:auto;max-width:176px;height:50px;max-height:72px;
+  object-fit:contain;object-position:left center;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.25));opacity:1;border-radius:8px
+}
+/* ── STAT BAR ── */
+#statbar{
+  display:flex;background:#7a1f3d;border-bottom:1px solid #9a3a54;
+  flex-shrink:0;
+}
+.stat-item{flex:1;padding:10px 20px;border-right:1px solid #9a3a54;}
+.stat-item:last-child{border-right:none;}
+.stat-label{font-size:9px;font-weight:700;color:#e3aebd;text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;}
+.stat-value{font-size:24px;font-weight:700;color:#fff;line-height:1;}
+.stat-value.red{color:#f87171;}
+.stat-sub{font-size:10px;color:#d98da4;margin-top:2px;}
+
+/* ── PROGRESS BAR UNDER STATS ── */
+#routebar{height:4px;background:#3a0c1c;flex-shrink:0;}
+#routefill{height:100%;background:#b13a5e;width:0%;transition:width .5s;}
+
+/* ── MAIN LAYOUT ── */
+#main{display:flex;flex:1;overflow:hidden;height:calc(100vh - 56px - 74px - 4px);}
+
+/* ── MAP ── */
+#mapWrap{flex:1;position:relative;}
+#map{width:100%;height:100%;}
+
+/* MAP LEFT TOOLBAR (like reference) */
+#maptoolbar{
+  position:absolute;top:12px;left:12px;z-index:1000;
+  display:flex;flex-direction:column;gap:4px;
+}
+.mt-btn{width:34px;height:34px;background:#7a1f3d;border:1px solid #9a3a54;border-radius:6px;color:#e3aebd;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.mt-btn:hover{background:#9a3a54;}
+
+/* MAP LEGEND */
+#legend{
+  position:absolute;bottom:16px;left:12px;z-index:1000;
+  background:rgba(15,23,60,.85);border:1px solid #9a3a54;border-radius:8px;
+  padding:8px 12px;display:flex;gap:14px;align-items:center;
+}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#ead0d8;}
+.leg-dot{width:10px;height:10px;border-radius:50%;}
+
+/* MAP CONTROLS bottom right */
+#mapctrl{position:absolute;bottom:16px;right:12px;z-index:1000;display:flex;gap:8px;}
+.ctrl-btn{background:#7a1f3d;border:1px solid #9a3a54;color:#e3aebd;padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;}
+.ctrl-btn:hover{background:#962348;color:#fff;}
+.ctrl-btn.go{background:#962348;color:#fff;}
+
+/* ── RIGHT PANEL ── */
+#rightpanel{
+  width:320px;flex-shrink:0;background:#fbf5f7;
+  display:flex;flex-direction:column;border-left:1px solid #f0dbe2;overflow:hidden;
+}
+
+/* selected lamp banner */
+#selBanner{
+  background:#f6e7ec;border-bottom:1px solid #ead0d8;
+  padding:8px 14px;display:flex;align-items:center;justify-content:space-between;
+}
+#selBanner .tag{background:#7a1f3d;color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.5px;}
+#selId{font-size:20px;font-weight:700;color:#7a1f3d;margin-top:2px;}
+#selStatus{font-size:11px;color:#6b7280;background:#e5e7eb;padding:2px 8px;border-radius:10px;}
+
+/* search */
+#searchWrap{padding:10px 12px;border-bottom:1px solid #f0dbe2;display:flex;gap:6px;}
+#searchInput{flex:1;border:1px solid #e6c4cf;border-radius:6px;padding:6px 10px;font-size:12px;color:#7a1f3d;background:#fff;}
+#searchBtn{background:#962348;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px;}
+
+/* filters */
+#filterWrap{padding:6px 12px;border-bottom:1px solid #f0dbe2;display:flex;gap:6px;}
+select.fsel{flex:1;border:1px solid #e6c4cf;border-radius:6px;padding:5px 6px;font-size:11px;color:#374151;background:#fff;}
+
+/* ficha */
+.sec-title{font-size:9px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.8px;padding:10px 14px 4px;}
+.ficha-row{display:flex;justify-content:space-between;align-items:center;padding:5px 14px;border-bottom:.5px solid #e5e7eb;font-size:12px;}
+.ficha-row .fk{color:#6b7280;}
+.ficha-row .fv{font-weight:600;color:#111827;}
+.ficha-row .fv.green{color:#059669;}
+.ficha-row .fv.red{color:#dc2626;}
+.ficha-row .fv.amber{color:#d97706;}
+
+/* log */
+#logWrap{flex:1;overflow-y:auto;padding:0 0 8px;}
+.log-entry{display:flex;align-items:flex-start;gap:8px;padding:7px 12px;border-bottom:.5px solid #fbf2f5;animation:slideIn .35s;}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.log-dot{width:10px;height:10px;border-radius:50%;margin-top:3px;flex-shrink:0;}
+.log-dot.ok{background:#10b981;}
+.log-dot.warn{background:#f59e0b;}
+.log-dot.err{background:#ef4444;}
+.log-body{flex:1;min-width:0;}
+.log-id{font-size:12px;font-weight:600;color:#7a1f3d;}
+.log-sub{font-size:10px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.log-time{font-size:10px;color:#9ca3af;flex-shrink:0;}
+
+/* bar chart tipos */
+.bar-wrap{padding:4px 14px;}
+.bar-row2{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.bar-lbl{font-size:10px;color:#6b7280;width:52px;text-align:right;flex-shrink:0;}
+.bar-bg2{flex:1;height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;}
+.bar-in{height:100%;border-radius:4px;transition:width .6s;}
+.bar-n{font-size:10px;color:#374151;width:22px;text-align:right;}
+
+/* walker icon on map */
+.walker-icon{font-size:22px;line-height:1;}
+.lamp-icon-ok,.lamp-icon-warn,.lamp-icon-err{font-size:16px;}
+</style>
+</head>
+<body>
+<div style="display:flex;flex-direction:column;height:100vh;">
+
+<!-- HEADER -->
+<div id="header">
+  <div id="header-left">
+    <div class="brandLogoFrame" aria-label="Gobierno de García">
+      <img src="data:image/png;base64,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" alt="Gobierno de García">
+    </div>
+    <div id="header-title">
+      <h1>Centro de Control · Alumbrado Público</h1>
+      <p>Censo en campo en tiempo real · García, Nuevo León</p>
+    </div>
+  </div>
+  <button id="live-btn"><div class="live-dot"></div> Censo en tiempo real</button>
+</div>
+
+<!-- STAT BAR -->
+<div id="statbar">
+  <div class="stat-item">
+    <div class="stat-label">Total luminarias</div>
+    <div class="stat-value" id="sTot">258</div>
+    <div class="stat-sub">Inventario cargado</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Censadas ruta</div>
+    <div class="stat-value red" id="sCens">0</div>
+    <div class="stat-sub" id="sFlash">Parpadean en mapa</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Con falla</div>
+    <div class="stat-value" id="sFall" style="color:#fbbf24;">0</div>
+    <div class="stat-sub">Detectadas en campo</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Tipos</div>
+    <div class="stat-value" id="sTipos">2</div>
+    <div class="stat-sub">Tecnologías</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Avance</div>
+    <div class="stat-value" id="sAvance">0%</div>
+    <div class="stat-sub">De la ruta de censo</div>
+  </div>
+</div>
+<div id="routebar"><div id="routefill"></div></div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- MAP -->
+  <div id="mapWrap">
+    <div id="map"></div>
+    <div id="maptoolbar">
+      <div class="mt-btn" title="Config">⚙</div>
+      <div class="mt-btn" title="Noche">🌙</div>
+      <div class="mt-btn" title="Capas">🗂</div>
+      <div class="mt-btn" title="Info">ℹ</div>
+      <div class="mt-btn" title="Datos">📊</div>
+      <div class="mt-btn" title="Expandir">⛶</div>
+      <div class="mt-btn" title="Regla">📐</div>
+      <div class="mt-btn" title="Mapa">🗺</div>
+    </div>
+    <div id="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#10b981"></div>Encendida</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#f59e0b"></div>Directa</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#ef4444"></div>Dañada</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#b13a5e;border:2px solid #fff"></div>Seleccionada</div>
+    </div>
+    <div id="mapctrl">
+      <button class="ctrl-btn" onclick="resetAll()">↺ Reset</button>
+      <select class="ctrl-btn" onchange="speed=parseFloat(this.value)" style="padding:5px 8px;">
+        <option value=".5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="3">3×</option>
+      </select>
+      <button class="ctrl-btn go" id="btnPlay" onclick="togglePlay()">▶ Iniciar censo</button>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="rightpanel">
+
+    <!-- selected lamp -->
+    <div id="selBanner">
+      <div>
+        <div class="tag">⁴ Atención municipal</div>
+        <div id="selId" style="font-size:17px;margin-top:4px;">—</div>
+      </div>
+      <div id="selStatus" class="sel-status">—</div>
+    </div>
+
+    <!-- search -->
+    <div id="searchWrap">
+      <input id="searchInput" type="text" placeholder="Buscar ID, tipo o capacidad"/>
+      <button id="searchBtn">🔍</button>
+    </div>
+
+    <!-- filters -->
+    <div id="filterWrap">
+      <select class="fsel"><option>Tipo: todos</option><option>LED</option><option>ADITMET</option></select>
+      <select class="fsel"><option>Estado: todos</option><option>Encendida</option><option>Directa</option><option>Dañada</option></select>
+    </div>
+
+    <!-- ficha tecnica -->
+    <div class="sec-title">Ficha técnica de la luminaria</div>
+    <div class="ficha-row"><span class="fk">ID</span><span class="fv" id="fId">—</span></div>
+    <div class="ficha-row"><span class="fk">Tipo</span><span class="fv" id="fTipo">—</span></div>
+    <div class="ficha-row"><span class="fk">Capacidad</span><span class="fv" id="fCap">—</span></div>
+    <div class="ficha-row"><span class="fk">Lat/Lng</span><span class="fv" id="fLat" style="font-size:10px;">—</span></div>
+    <div class="ficha-row"><span class="fk">Estado</span><span class="fv" id="fEst">—</span></div>
+    <div class="ficha-row"><span class="fk">Reportes QR activos</span><span class="fv green" id="fQr">0</span></div>
+
+    <!-- tipos chart -->
+    <div class="sec-title">Distribución por tipo</div>
+    <div class="bar-wrap">
+      <div class="bar-row2"><div class="bar-lbl">LED</div><div class="bar-bg2"><div class="bar-in" id="bLED" style="width:0%;background:#7a1f3d"></div></div><div class="bar-n" id="nLED">0</div></div>
+      <div class="bar-row2"><div class="bar-lbl">ADITMET</div><div class="bar-bg2"><div class="bar-in" id="bADI" style="width:0%;background:#c9a24e"></div></div><div class="bar-n" id="nADI">0</div></div>
+    </div>
+
+    <!-- historial -->
+    <div class="sec-title">Historial de campo · tiempo real</div>
+    <div id="logWrap">
+      <div style="padding:20px 14px;font-size:12px;color:#9ca3af;text-align:center;">Sin registros aún.<br>Presiona "Iniciar censo" para comenzar.</div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+// ── MAP INIT (OpenStreetMap, zona de censo · García, N.L.) ──
+const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([25.82126, -100.60013], 16);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19, attribution:'© OpenStreetMap'
+}).addTo(map);
+L.control.zoom({position:'bottomright'}).addTo(map);
+
+// ── ROUTE: recorrido de censo sobre luminarias reales de García ──
+const route = [
+  [25.819985, -100.604342],
+  [25.819562, -100.60415],
+  [25.820515, -100.602004],
+  [25.820782, -100.601808],
+  [25.821057, -100.602035],
+  [25.821248, -100.601941],
+  [25.821344, -100.602371],
+  [25.821673, -100.602151],
+  [25.821699, -100.601667],
+  [25.821851, -100.601665],
+  [25.821885, -100.601221],
+  [25.821929, -100.600857],
+  [25.8219, -100.600735],
+  [25.821541, -100.600561],
+  [25.821497, -100.600818],
+  [25.821427, -100.601003],
+  [25.820972, -100.600872],
+  [25.821091, -100.600653],
+  [25.82098, -100.600384],
+  [25.821143, -100.600328],
+  [25.821145, -100.599932],
+  [25.821285, -100.599597],
+  [25.821152, -100.599444],
+  [25.820843, -100.599598],
+  [25.820711, -100.599772],
+  [25.820435, -100.599425],
+  [25.820328, -100.599515],
+  [25.820491, -100.599079],
+  [25.82063, -100.598918],
+  [25.820725, -100.598682],
+  [25.821135, -100.598569],
+  [25.821327, -100.598505],
+  [25.820922, -100.598287],
+  [25.821314, -100.598001],
+  [25.821488, -100.598053],
+  [25.821568, -100.597885],
+  [25.822011, -100.597962],
+  [25.821937, -100.598226],
+  [25.822418, -100.598213],
+  [25.822388, -100.598399],
+  [25.822222, -100.59885],
+  [25.82235, -100.598983]
+];
+
+// Draw full route on map
+const routeLine = L.polyline(route, {color:'#b13a5e', weight:3, opacity:.5, dashArray:'6,5'}).addTo(map);
+const doneLine  = L.polyline([], {color:'#b13a5e', weight:3, opacity:.9}).addTo(map);
+map.fitBounds(routeLine.getBounds(), {padding:[40,40]});
+
+// ── LAMP DATA (luminarias reales de García a lo largo del recorrido) ──
+const LAMP_DATA = [{"id": "GAR-0258", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 6, "lat": 25.819985, "lng": -100.604342}, {"id": "GAR-0257", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 6, "lat": 25.819562, "lng": -100.60415}, {"id": "GAR-0155", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 5, "lat": 25.820515, "lng": -100.602004}, {"id": "GAR-0038", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.820782, "lng": -100.601808}, {"id": "GAR-0113", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 4, "lat": 25.821057, "lng": -100.602035}, {"id": "GAR-0111", "type": "ADITMET", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "400W", "circuito": 4, "lat": 25.821248, "lng": -100.601941}, {"id": "GAR-0112", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 4, "lat": 25.821344, "lng": -100.602371}, {"id": "GAR-0062", "type": "LED", "status": "err", "estatusRaw": "DAÑADA", "cap": "50W", "circuito": 3, "lat": 25.821673, "lng": -100.602151}, {"id": "GAR-0061", "type": "LED", "status": "err", "estatusRaw": "DAÑADA", "cap": "50W", "circuito": 3, "lat": 25.821699, "lng": -100.601667}, {"id": "GAR-0137", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 5, "lat": 25.821851, "lng": -100.601665}, {"id": "GAR-0060", "type": "LED", "status": "err", "estatusRaw": "DAÑADA", "cap": "50W", "circuito": 3, "lat": 25.821885, "lng": -100.601221}, {"id": "GAR-0020", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "100W", "circuito": 1, "lat": 25.821929, "lng": -100.600857}, {"id": "GAR-0059", "type": "LED", "status": "err", "estatusRaw": "DAÑADA", "cap": "50W", "circuito": 3, "lat": 25.8219, "lng": -100.600735}, {"id": "GAR-0027", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "100W", "circuito": 2, "lat": 25.821541, "lng": -100.600561}, {"id": "GAR-0021", "type": "ADITMET", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "250W", "circuito": 1, "lat": 25.821497, "lng": -100.600818}, {"id": "GAR-0109", "type": "ADITMET", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "400W", "circuito": 4, "lat": 25.821427, "lng": -100.601003}, {"id": "GAR-0036", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.820972, "lng": -100.600872}, {"id": "GAR-0022", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "100W", "circuito": 2, "lat": 25.821091, "lng": -100.600653}, {"id": "GAR-0035", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.82098, "lng": -100.600384}, {"id": "GAR-0026", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "100W", "circuito": 2, "lat": 25.821143, "lng": -100.600328}, {"id": "GAR-0034", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.821145, "lng": -100.599932}, {"id": "GAR-0052", "type": "LED", "status": "warn", "estatusRaw": "DIRECTA", "cap": "50W", "circuito": 3, "lat": 25.821285, "lng": -100.599597}, {"id": "GAR-0033", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.821152, "lng": -100.599444}, {"id": "GAR-0053", "type": "LED", "status": "warn", "estatusRaw": "DIRECTA", "cap": "50W", "circuito": 3, "lat": 25.820843, "lng": -100.599598}, {"id": "GAR-0044", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.820711, "lng": -100.599772}, {"id": "GAR-0054", "type": "LED", "status": "warn", "estatusRaw": "DIRECTA", "cap": "50W", "circuito": 3, "lat": 25.820435, "lng": -100.599425}, {"id": "GAR-0119", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 4, "lat": 25.820328, "lng": -100.599515}, {"id": "GAR-0118", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 4, "lat": 25.820491, "lng": -100.599079}, {"id": "GAR-0064", "type": "LED", "status": "err", "estatusRaw": "DAÑADA", "cap": "50W", "circuito": 3, "lat": 25.82063, "lng": -100.598918}, {"id": "GAR-0117", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 4, "lat": 25.820725, "lng": -100.598682}, {"id": "GAR-0114", "type": "ADITMET", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "400W", "circuito": 4, "lat": 25.821135, "lng": -100.598569}, {"id": "GAR-0031", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.821327, "lng": -100.598505}, {"id": "GAR-0116", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 4, "lat": 25.820922, "lng": -100.598287}, {"id": "GAR-0115", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 4, "lat": 25.821314, "lng": -100.598001}, {"id": "GAR-0030", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.821488, "lng": -100.598053}, {"id": "GAR-0015", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "100W", "circuito": 1, "lat": 25.821568, "lng": -100.597885}, {"id": "GAR-0016", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "100W", "circuito": 1, "lat": 25.822011, "lng": -100.597962}, {"id": "GAR-0039", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 2, "lat": 25.821937, "lng": -100.598226}, {"id": "GAR-0017", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "100W", "circuito": 1, "lat": 25.822418, "lng": -100.598213}, {"id": "GAR-0055", "type": "LED", "status": "warn", "estatusRaw": "DIRECTA", "cap": "50W", "circuito": 3, "lat": 25.822388, "lng": -100.598399}, {"id": "GAR-0056", "type": "LED", "status": "err", "estatusRaw": "DAÑADA", "cap": "50W", "circuito": 3, "lat": 25.822222, "lng": -100.59885}, {"id": "GAR-0172", "type": "LED", "status": "ok", "estatusRaw": "ENCENDIDA", "cap": "50W", "circuito": 5, "lat": 25.82235, "lng": -100.598983}];
+const N = LAMP_DATA.length;
+
+// interpolate positions along route
+function routePoint(frac){
+  const total = route.length - 1;
+  const seg = frac * total;
+  const i = Math.min(Math.floor(seg), total-1);
+  const f = seg - i;
+  const a = route[i], b = route[Math.min(i+1,total)];
+  return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f];
+}
+
+const lamps = LAMP_DATA.map((d,i)=>({
+  id:d.id, type:d.type, status:d.status, estatusRaw:d.estatusRaw, cap:d.cap, circuito:d.circuito,
+  pos:[d.lat,d.lng], frac: Math.min(0.999,(i+0.5)/N), marker:null, censed:false
+}));
+
+// ── WALKER MARKER ──
+const walkerIcon = L.divIcon({className:'', html:'<div style="font-size:24px;filter:drop-shadow(0 0 4px #b13a5e);">🚶</div>', iconAnchor:[12,24]});
+const walkerMarker = L.marker(route[0], {icon:walkerIcon, zIndexOffset:1000}).addTo(map);
+
+// lamp marker icons
+function lampIcon(status, selected=false){
+  const colors={ok:'#10b981',warn:'#f59e0b',err:'#ef4444'};
+  const col = selected ? '#b13a5e' : colors[status];
+  const ring = selected ? `border:2.5px solid #fff;box-shadow:0 0 0 3px ${col};` : '';
+  return L.divIcon({
+    className:'',
+    html:`<div style="width:13px;height:13px;border-radius:50%;background:${col};${ring}opacity:.9;"></div>`,
+    iconAnchor:[6,6]
+  });
+}
+
+// ── STATE ──
+let t=0, playing=false, speed=1, animId=null, lastTime=null;
+const DURATION=30000;
+let selectedLamp=null;
+
+// ── INTERPOLATE WALKER ──
+function walkerPos(frac){
+  return routePoint(frac);
+}
+
+// ── DRAW / UPDATE ──
+function update(){
+  const pos = walkerPos(t);
+  walkerMarker.setLatLng(pos);
+
+  // done path
+  const donePts = [];
+  const steps = 60;
+  for(let s=0;s<=steps;s++) donePts.push(routePoint((s/steps)*t));
+  doneLine.setLatLngs(donePts);
+
+  // check lamps
+  lamps.forEach(lp=>{
+    if(!lp.censed && t >= lp.frac){
+      lp.censed = true;
+      const icon = lampIcon(lp.status);
+      lp.marker = L.marker(lp.pos, {icon}).addTo(map);
+      lp.marker.on('click',()=>selectLamp(lp));
+      addLog(lp);
+      updatePanel();
+      selectLamp(lp);
+    }
+  });
+
+  // HUD stats
+  const censed = lamps.filter(l=>l.censed);
+  document.getElementById('sCens').textContent = censed.length;
+  document.getElementById('sFall').textContent = censed.filter(l=>l.status!=='ok').length;
+  const pct = Math.round(t*100);
+  document.getElementById('sAvance').textContent = pct+'%';
+  document.getElementById('routefill').style.width = pct+'%';
+}
+
+function selectLamp(lp){
+  // reset prev
+  if(selectedLamp && selectedLamp.marker) selectedLamp.marker.setIcon(lampIcon(selectedLamp.status,false));
+  selectedLamp = lp;
+  if(lp.marker) lp.marker.setIcon(lampIcon(lp.status, true));
+  // panel
+  document.getElementById('selId').textContent = lp.id;
+  const slabels={ok:'Encendida',warn:'Directa',err:'Dañada'};
+  const scolors={ok:'#059669',warn:'#d97706',err:'#dc2626'};
+  const sel = document.getElementById('selStatus');
+  sel.textContent = slabels[lp.status];
+  sel.style.color = scolors[lp.status];
+  sel.style.background = lp.status==='ok'?'#d1fae5':lp.status==='warn'?'#fef3c7':'#fee2e2';
+  document.getElementById('fId').textContent = lp.id;
+  document.getElementById('fTipo').textContent = lp.type;
+  document.getElementById('fCap').textContent = lp.cap;
+  document.getElementById('fLat').textContent = `${lp.pos[0].toFixed(6)}, ${lp.pos[1].toFixed(6)}`;
+  const festEl = document.getElementById('fEst');
+  festEl.textContent = slabels[lp.status];
+  festEl.className = 'fv '+(lp.status==='ok'?'green':lp.status==='warn'?'amber':'red');
+  document.getElementById('fQr').textContent = lp.status==='err'?'1':'0';
+  document.getElementById('fQr').className='fv '+(lp.status==='err'?'red':'green');
+}
+
+function updatePanel(){
+  const censed = lamps.filter(l=>l.censed);
+  const counts={LED:0,ADITMET:0};
+  censed.forEach(l=>counts[l.type]=(counts[l.type]||0)+1);
+  const max = Math.max(...Object.values(counts),1);
+  [['LED','bLED','nLED'],['ADITMET','bADI','nADI']].forEach(([k,b,n])=>{
+    document.getElementById(b).style.width=Math.round((counts[k]||0)/max*100)+'%';
+    document.getElementById(n).textContent=counts[k]||0;
+  });
+}
+
+const stIcon={ok:'🟢',warn:'🟡',err:'🔴'};
+const stLabel={ok:'Encendida',warn:'Directa',err:'Dañada'};
+function addLog(lp){
+  const wrap = document.getElementById('logWrap');
+  if(wrap.children.length===1 && wrap.children[0].tagName!=='DIV'.match(/log/)) wrap.innerHTML='';
+  const now = new Date();
+  const ts = now.toTimeString().slice(0,8);
+  const div=document.createElement('div');
+  div.className='log-entry';
+  div.innerHTML=`
+    <div class="log-dot ${lp.status}"></div>
+    <div class="log-body">
+      <div class="log-id">${lp.id} <span style="font-size:10px;color:#6b7280;font-weight:400">${lp.type} · ${lp.cap}</span></div>
+      <div class="log-sub">${stLabel[lp.status]} · ${lp.pos[0].toFixed(5)}, ${lp.pos[1].toFixed(5)}</div>
+    </div>
+    <div class="log-time">${ts}</div>`;
+  div.onclick=()=>selectLamp(lp);
+  div.style.cursor='pointer';
+  wrap.insertBefore(div, wrap.firstChild);
+  if(wrap.children.length>50) wrap.removeChild(wrap.lastChild);
+}
+
+// ── ANIMATION ──
+function animate(ts){
+  if(!lastTime) lastTime=ts;
+  const delta=(ts-lastTime)*speed;
+  lastTime=ts;
+  t=Math.min(1,t+delta/DURATION);
+  update();
+  if(t<1 && playing) animId=requestAnimationFrame(animate);
+  else if(t>=1){
+    playing=false;
+    document.getElementById('btnPlay').textContent='▶ Repetir';
+    lastTime=null;
+  }
+}
+
+function togglePlay(){
+  if(t>=1){
+    t=0; lastTime=null;
+    lamps.forEach(l=>{l.censed=false;if(l.marker){map.removeLayer(l.marker);l.marker=null;}});
+    document.getElementById('logWrap').innerHTML='<div style="padding:20px 14px;font-size:12px;color:#9ca3af;text-align:center;">Reiniciando censo…</div>';
+    selectedLamp=null;
+    document.getElementById('selId').textContent='—';
+    document.getElementById('selStatus').textContent='—';
+    ['fId','fTipo','fCap','fLat','fEst'].forEach(id=>document.getElementById(id).textContent='—');
+    doneLine.setLatLngs([]);
+    updatePanel();
+  }
+  playing=!playing;
+  if(playing){
+    document.getElementById('btnPlay').textContent='⏸ Pausar';
+    lastTime=null;
+    animId=requestAnimationFrame(animate);
+  } else {
+    document.getElementById('btnPlay').textContent='▶ Continuar';
+    if(animId) cancelAnimationFrame(animId);
+  }
+}
+
+function resetAll(){
+  playing=false;if(animId)cancelAnimationFrame(animId);
+  t=0;lastTime=null;
+  lamps.forEach(l=>{l.censed=false;if(l.marker){map.removeLayer(l.marker);l.marker=null;}});
+  doneLine.setLatLngs([]);
+  walkerMarker.setLatLng(route[0]);
+  document.getElementById('logWrap').innerHTML='<div style="padding:20px 14px;font-size:12px;color:#9ca3af;text-align:center;">Sin registros aún.<br>Presiona "Iniciar censo" para comenzar.</div>';
+  document.getElementById('btnPlay').textContent='▶ Iniciar censo';
+  selectedLamp=null;
+  ['sCens','sFall'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('sAvance').textContent='0%';
+  document.getElementById('routefill').style.width='0%';
+  document.getElementById('selId').textContent='—';
+  document.getElementById('selStatus').textContent='—';
+  ['fId','fTipo','fCap','fLat','fEst'].forEach(id=>document.getElementById(id).textContent='—');
+  updatePanel();
+}
+</script>
+</body>
+</html>

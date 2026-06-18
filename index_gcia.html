@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centro de Control · Alumbrado Público · García, N.L.</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── TOKENS ─────────────────────────────────────────── */
+:root{
+  /* Brand guindo institucional García, N.L. */
+  --blue:       #7a1f3d;
+  --navy:       #4a0f24;
+  --sky:        #b13a5e;
+  --blue-pale:  #f7e9ee;
+  --blue-dim:   rgba(122,31,61,.09);
+  --blue-border:rgba(122,31,61,.2);
+
+  /* Semánticos */
+  --red:        #e53e3e;
+  --red-dim:    rgba(229,62,62,.1);
+  --red-border: rgba(229,62,62,.28);
+  --orange:     #dd6b20;
+  --orange-dim: rgba(221,107,32,.1);
+  --green:      #12b76a;
+
+  /* Surfaces — light */
+  --bg:         #f6eef1;
+  --surface:    #ffffff;
+  --surface-2:  #fbf4f6;
+  --surface-3:  #f3e6ea;
+  --line:       #ecd9e0;
+  --line-md:    #e0c2cd;
+
+  /* Text */
+  --ink:        #2b121b;
+  --ink-2:      #344054;
+  --muted:      #6b7a92;
+  --faint:      #9aaabf;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 3px rgba(74,15,36,.08), 0 1px 2px rgba(74,15,36,.06);
+  --shadow-sm: 0 2px 8px rgba(74,15,36,.10);
+  --shadow-md: 0 4px 20px rgba(74,15,36,.12);
+  --shadow-lg: 0 8px 36px rgba(74,15,36,.16);
+
+  --font:  'Plus Jakarta Sans', system-ui, sans-serif;
+  --mono:  'JetBrains Mono', 'Courier New', monospace;
+  --r-sm:  4px;
+  --r:     8px;
+  --r-lg:  12px;
+  --r-xl:  16px;
+}
+
+/* ─── RESET ──────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+
+/* ─── APP GRID ───────────────────────────────────────── */
+.app{
+  height:100vh;
+  display:grid;
+  grid-template-rows:58px 80px 1fr
+}
+
+/* ─── TOPBAR ─────────────────────────────────────────── */
+.topbar{
+  background:linear-gradient(90deg,#3a0c1c 0%,#7a1f3d 58%,#a83a5b 100%);
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 20px;
+  box-shadow:0 2px 12px rgba(58,12,28,.30);
+  position:relative;
+  z-index:5
+}
+
+/* Línea de acento inferior */
+.topbar::after{
+  content:'';
+  position:absolute;
+  inset:auto 0 0 0;
+  height:2px;
+  background:linear-gradient(90deg,rgba(255,255,255,.0),rgba(255,255,255,.3) 35%,rgba(255,255,255,.08) 70%,rgba(255,255,255,.0))
+}
+
+.brand{display:flex;align-items:center;gap:14px}
+
+/* Logo frame limpio — sin recuadro */
+.brandLogoFrame{
+    width:80px;
+    height:70px;
+    flex:0 0 75px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    background:transparent;
+    border:none;
+    overflow:visible;
+}
+
+.brand img,
+.brandLogoFrame img{
+    width:auto;
+    height:60px;
+    max-width:70px;
+    max-height:70px;
+    object-fit:contain;
+    border-radius:0;
+    filter:none;
+}
+
+.brandText strong{display:block;font-size:16px;font-weight:700;letter-spacing:-.02em;color:#fff}
+.brandText span{display:block;font-size:10.5px;font-weight:400;color:rgba(255,255,255,.72);margin-top:2px;letter-spacing:.01em}
+
+/* Live pill */
+.topStatus{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:999px;
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.22);
+  font-size:11px;font-weight:600;color:#fff;white-space:nowrap
+}
+
+.liveDot{
+  width:7px;height:7px;border-radius:50%;
+  background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.25);
+  animation:livePulse 2s infinite
+}
+@keyframes livePulse{
+  0%{box-shadow:0 0 0 0 rgba(74,222,128,.4)}
+  70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}
+  100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}
+}
+
+/* ─── KPI BAR ────────────────────────────────────────── */
+.kpis{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+  box-shadow:var(--shadow-xs);
+  z-index:4
+}
+
+.kpi{
+  padding:11px 18px;
+  border-right:1px solid var(--line);
+  position:relative;
+  transition:background .15s
+}
+.kpi:last-child{border-right:none}
+.kpi:hover{background:var(--surface-2)}
+
+/* Franja de color arriba */
+.kpi::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  border-radius:0 0 2px 2px
+}
+.kpi:nth-child(1)::before{background:var(--blue)}
+.kpi:nth-child(2)::before{background:var(--red)}
+.kpi:nth-child(3)::before{background:var(--orange)}
+.kpi:nth-child(4)::before{background:var(--faint)}
+.kpi:nth-child(5)::before{background:var(--green)}
+
+.kpi label{
+  display:block;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.1em;
+  font-size:9px;font-weight:600;font-family:var(--mono);margin-bottom:4px
+}
+.kpi strong{
+  font-size:26px;font-weight:700;line-height:1;
+  letter-spacing:-.04em;color:var(--ink)
+}
+.kpi.report strong{color:var(--red)}
+.kpi small{font-size:10.5px;font-weight:400;color:var(--faint);margin-top:3px;display:block}
+
+/* Animación entrada */
+.kpi{animation:kpiIn .3s ease both}
+.kpi:nth-child(1){animation-delay:.04s}
+.kpi:nth-child(2){animation-delay:.08s}
+.kpi:nth-child(3){animation-delay:.12s}
+.kpi:nth-child(4){animation-delay:.16s}
+.kpi:nth-child(5){animation-delay:.20s}
+@keyframes kpiIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── LAYOUT ─────────────────────────────────────────── */
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 380px;
+  height:calc(100vh - 138px)
+}
+
+/* ─── MAP AREA ───────────────────────────────────────── */
+#map{width:100%;height:100%}
+
+.mapArea{position:relative;min-width:0}
+
+/* Dock vertical de controles del mapa */
+.mapControls.verticalDock{
+  position:absolute;top:14px;left:14px;z-index:6;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  width:46px;padding:8px;border-radius:var(--r-xl);
+  background:rgba(255,255,255,.88);
+  border:1px solid var(--line-md);
+  box-shadow:var(--shadow-md);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+
+.mapControls.verticalDock .toolbar{display:contents}
+
+.mapControls.verticalDock .styleBtn,
+.mapControls.verticalDock .chipBtn{
+  position:relative;
+  width:32px;height:32px;min-width:32px;padding:0;margin:0;
+  border-radius:var(--r);border:1px solid var(--line);
+  display:grid;place-items:center;
+  background:var(--surface);color:var(--muted);
+  font-size:0;
+  box-shadow:var(--shadow-xs);
+  transition:all .16s ease
+}
+
+.mapControls.verticalDock .styleBtn i,
+.mapControls.verticalDock .chipBtn i{font-size:13px;line-height:1}
+
+.mapControls.verticalDock .styleBtn:hover,
+.mapControls.verticalDock .chipBtn:hover{
+  background:var(--blue);color:#fff;border-color:transparent;
+  transform:translateX(2px);
+  box-shadow:0 4px 12px rgba(11,92,171,.3)
+}
+
+.mapControls.verticalDock .styleBtn.active{
+  background:var(--blue);color:#fff;border-color:transparent;
+  box-shadow:0 4px 12px rgba(11,92,171,.3)
+}
+
+/* Tooltip */
+.mapControls.verticalDock .styleBtn::after,
+.mapControls.verticalDock .chipBtn::after{
+  content:attr(data-label);
+  position:absolute;left:44px;top:50%;
+  transform:translateY(-50%) translateX(-4px);
+  opacity:0;pointer-events:none;white-space:nowrap;
+  background:var(--navy);color:#fff;border-radius:999px;
+  padding:5px 10px;font-size:10px;font-weight:600;
+  letter-spacing:.02em;box-shadow:var(--shadow-sm);
+  transition:all .15s ease;z-index:10
+}
+.mapControls.verticalDock .styleBtn:hover::after,
+.mapControls.verticalDock .chipBtn:hover::after{
+  opacity:1;transform:translateY(-50%) translateX(0)
+}
+
+.dockDivider{
+  width:22px;height:1px;background:var(--line);margin:2px 0
+}
+
+#btnFit{background:var(--navy);color:#fff;border-color:var(--navy)}
+#btnFit:hover{background:var(--blue);border-color:var(--blue)}
+
+/* Leyenda flotante */
+.floating{
+  position:absolute;left:16px;bottom:14px;z-index:4;
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.9);
+  border:1px solid var(--line);
+  border-radius:999px;padding:8px 14px;
+  box-shadow:var(--shadow-sm);
+  font-size:11px;font-weight:500;color:var(--ink-2);
+  backdrop-filter:blur(8px)
+}
+
+.legendCircle{
+  width:9px;height:9px;border-radius:50%;
+  display:inline-block;margin-right:5px;
+  border:1.5px solid rgba(255,255,255,.7)
+}
+
+/* Mapbox nav control offset */
+.mapboxgl-ctrl-top-left{top:72px!important}
+
+/* ─── POPUP MAPBOX ───────────────────────────────────── */
+.mapboxgl-popup-content{
+  border-radius:var(--r-xl);
+  box-shadow:var(--shadow-lg);
+  padding:0;overflow:hidden;
+  border:1px solid var(--line-md)
+}
+
+.pop{min-width:210px}
+
+.pop h4{
+  margin:0;
+  padding:10px 14px;
+  font-size:14px;font-weight:700;
+  color:#fff;letter-spacing:.02em;
+  background:linear-gradient(135deg,var(--navy),var(--blue))
+}
+
+.popLine{
+  display:flex;justify-content:space-between;
+  border-bottom:1px solid var(--line);
+  padding:7px 14px;gap:16px;font-size:12px
+}
+.popLine b{color:var(--muted);font-weight:500}
+.popLine:last-of-type{border-bottom:none}
+
+.pop .btnPop{
+  display:block;margin:10px 14px 14px;
+  width:calc(100% - 28px);
+  border:0;border-radius:var(--r);padding:9px;
+  background:var(--blue);color:#fff;
+  font-weight:600;font-size:11.5px;letter-spacing:.02em;
+  cursor:pointer;transition:background .15s;
+  box-shadow:0 2px 8px rgba(11,92,171,.25)
+}
+.pop .btnPop:hover{background:#0a4fa0}
+
+/* ─── SIDE PANEL ─────────────────────────────────────── */
+.side{
+  background:var(--surface);
+  border-left:1px solid var(--line);
+  box-shadow:-2px 0 12px rgba(8,40,90,.06);
+  overflow:auto;z-index:3;
+  animation:panelIn .3s ease both
+}
+@keyframes panelIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+
+/* Side header */
+.sideHead{
+  padding:14px 16px;
+  border-bottom:2px solid var(--blue-border);
+  background:var(--blue-dim)
+}
+
+.badge{
+  display:inline-flex;gap:6px;align-items:center;
+  border-radius:999px;padding:5px 10px;
+  font-size:10px;font-weight:600;font-family:var(--mono);letter-spacing:.04em;
+  background:rgba(122,31,61,.1);color:var(--blue);
+  border:1px solid var(--blue-border)
+}
+
+.currentTitle{
+  display:flex;justify-content:space-between;
+  gap:12px;align-items:flex-start;margin-top:10px
+}
+
+.currentTitle h2{
+  font-size:20px;margin:0;font-weight:700;
+  letter-spacing:-.02em;color:var(--ink)
+}
+
+.statusPill{
+  padding:5px 10px;border-radius:999px;
+  font-size:10px;font-weight:600;font-family:var(--mono);
+  background:var(--surface-3);color:var(--muted);
+  border:1px solid var(--line);white-space:nowrap
+}
+.statusPill.reported{
+  background:var(--red-dim);color:var(--red);
+  border:1px solid var(--red-border)
+}
+
+/* Side body */
+.sideBody{padding:14px 16px 80px}
+
+.search{display:flex;gap:8px;margin-bottom:12px}
+
+.search input,.select,textarea{
+  width:100%;border:1px solid var(--line-md);
+  border-radius:var(--r);padding:10px 12px;
+  font-size:12px;font-weight:500;
+  background:var(--surface-2);color:var(--ink);outline:none;
+  transition:border .15s,box-shadow .15s;font-family:var(--font)
+}
+.search input:focus,.select:focus{
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px var(--blue-dim)
+}
+.search input::placeholder{color:var(--faint)}
+
+.search button,.primaryBtn{
+  border:0;border-radius:var(--r);
+  background:var(--blue);color:#fff;
+  font-weight:600;font-size:12px;
+  padding:10px 14px;
+  box-shadow:0 2px 8px rgba(11,92,171,.22);
+  cursor:pointer;transition:background .15s;
+  font-family:var(--font)
+}
+.search button:hover,.primaryBtn:hover{background:#0a4fa0}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+
+/* Cards */
+.card{
+  border:1px solid var(--line);
+  background:var(--surface);
+  border-radius:var(--r-lg);
+  box-shadow:var(--shadow-xs);
+  padding:14px;margin-bottom:12px
+}
+
+.card h3{
+  font-size:9px;text-transform:uppercase;
+  letter-spacing:.12em;margin:0 0 10px;
+  color:var(--blue);font-weight:600;
+  font-family:var(--mono)
+}
+
+.row{
+  display:flex;justify-content:space-between;
+  gap:12px;border-bottom:1px solid var(--line);
+  padding:8px 0;font-size:12px
+}
+.row:last-child{border-bottom:0}
+.row span:first-child{color:var(--muted);font-weight:500}
+.row span:last-child{font-weight:600;text-align:right;color:var(--ink)}
+
+/* History */
+.history{display:flex;flex-direction:column;gap:10px}
+
+.event{
+  border:1px solid var(--line);
+  border-radius:var(--r-lg);padding:11px;
+  background:var(--surface-2);
+  display:grid;grid-template-columns:10px 1fr;gap:10px
+}
+.event.active{background:#fff7f7;border-color:var(--red-border);border-left:3px solid var(--red)}
+
+.dot{width:10px;height:10px;margin-top:4px;border-radius:50%;background:var(--blue)}
+.dot.red{background:var(--red);box-shadow:0 0 0 5px rgba(229,62,62,.12)}
+
+.event strong{display:block;font-size:12.5px;font-weight:600}
+.event small{display:block;color:var(--muted);font-weight:400;margin-top:2px;font-size:11px}
+
+/* Botones acción bottom */
+.primaryBtn+.primaryBtn{margin-top:8px}
+
+/* ─── RESPONSIVE ─────────────────────────────────────── */
+@media(max-width:980px){
+  body{overflow:auto}
+  .app{height:auto;grid-template-rows:auto auto auto}
+  .topbar{height:auto;padding:12px 14px;flex-wrap:wrap;gap:10px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .layout{grid-template-columns:1fr;height:auto}
+  #map{height:60vh;min-height:400px}
+  .side{border-left:0}
+  .topStatus{display:none}
+  .brandLogoFrame{width:150px;flex-basis:150px;height:38px}
+  .brand img,.brandLogoFrame img{width:150px;max-width:150px;max-height:36px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand">
+    <div class="brandLogoFrame" aria-label="Gobierno de García 2024-2027">
+      <img src="data:image/png;base64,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" alt="Gobierno de García">
+    </div>
+    <div class="brandText">
+      <strong>Centro de Control · Alumbrado Público</strong>
+      <span>Alumbrado Público · Dashboard GIS · García, Nuevo León</span>
+    </div>
+  </div>
+  <div class="topStatus"><span class="liveDot"></span> Monitoreo Tiempo Real</div>
+</header>
+<section class="kpis"><div class="kpi"><label>Total luminarias</label><strong id="kpiTotal">0</strong><br><small>Inventario cargado</small></div><div class="kpi report"><label>Reportadas QR</label><strong id="kpiReported">0</strong><br><small>Parpadean en mapa</small></div><div class="kpi"><label>Dañadas</label><strong id="kpiOff">0</strong><br><small>Requieren atención</small></div><div class="kpi"><label>Tipos</label><strong id="kpiTypes">0</strong><br><small>Tecnologías</small></div><div class="kpi"><label>Capacidades</label><strong id="kpiCaps">0</strong><br><small>Rangos detectados</small></div></section>
+<main class="layout"><section class="mapArea"><div class="mapControls verticalDock" aria-label="Controles del mapa">
+  <button class="styleBtn active" data-style="light" data-label="Mapa claro" title="Mapa claro" aria-label="Mapa claro"><i class="fa-solid fa-sun"></i></button>
+  <button class="styleBtn" data-style="dark" data-label="Mapa oscuro" title="Mapa oscuro" aria-label="Mapa oscuro"><i class="fa-solid fa-moon"></i></button>
+  <button class="styleBtn" data-style="satellite" data-label="Satélite" title="Satélite" aria-label="Satélite"><i class="fa-solid fa-satellite"></i></button>
+  <button class="styleBtn" data-style="streets" data-label="Calles" title="Calles" aria-label="Calles"><i class="fa-solid fa-road"></i></button>
+  <span class="dockDivider"></span>
+  <button class="chipBtn" id="btn3d" data-label="Edificios 3D" title="Edificios 3D" aria-label="Edificios 3D"><i class="fa-solid fa-cube"></i></button>
+  <button class="chipBtn" id="btnFit" data-label="Ver todo" title="Ver todo" aria-label="Ver todo"><i class="fa-solid fa-expand"></i></button>
+  <span class="dockDivider"></span>
+  <button class="chipBtn" id="btnMunicipio" data-label="Límite municipal" title="Límite municipal" aria-label="Límite municipal"><i class="fa-solid fa-draw-polygon"></i></button>
+</div><div id="map"></div><div class="floating"><span><i class="legendCircle" style="background:#12b76a"></i> Encendida</span><span><i class="legendCircle" style="background:#ef4444"></i> Dañada / parpadeo</span><span><i class="legendCircle" style="background:#7a1f3d"></i> Seleccionada</span></div></section>
+<aside class="side"><div class="sideHead"><span class="badge"><i class="fa-solid fa-tower-broadcast"></i> Atención municipal</span><div class="currentTitle"><h2 id="currentId">Seleccione una luminaria</h2><span id="currentStatus" class="statusPill">Sin selección</span></div></div>
+<div class="sideBody"><div class="search"><input id="searchInput" placeholder="Buscar ID, tipo o capacidad"><button id="btnSearch"><i class="fa-solid fa-magnifying-glass"></i></button></div><div class="grid2"><select id="typeFilter" class="select"><option value="">Tipo: todos</option></select><select id="statusFilter" class="select">
+  <option value="">Estado lámpara: todas</option>
+  <option value="DAÑADA">Dañadas</option>
+  <option value="ENCENDIDA">Encendidas</option>
+</select></div>
+<div class="card"><h3>Ficha técnica de la luminaria</h3><div id="lampInfo"><p style="margin:0;color:#7b8798;font-weight:800">Selecciona un punto .</p></div></div><div class="card"><h3>Historial de reportes</h3><div class="history" id="historyList"></div></div><div class="card"><h3>Resumen operativo</h3><div id="summaryList"></div></div><button class="primaryBtn" id="btnGoogle" style="width:100%"><i class="fa-solid fa-route"></i> Abrir ubicación en Google Maps</button><button class="primaryBtn" id="btnClear" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#ef4444,#fb7185)"><i class="fa-solid fa-rotate"></i> Actualizar reportes</button></div></aside></main></div>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const MAPBOX_TOKEN='pk.eyJ1IjoibWFycXVpbmhvIiwiYSI6ImNsbncydDkzNjA0MDEycWp5Y2hsZzNiZHoifQ.dUzSeWKWWe7R36yohDNb0g';
+const LAMPS=[{"lamp_id": "GAR-0001", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.823107, "lng": -100.5986894}, {"lamp_id": "GAR-0002", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8229144, "lng": -100.599132}, {"lamp_id": "GAR-0003", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8228856, "lng": -100.5996163}, {"lamp_id": "GAR-0004", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.822697, "lng": -100.6000602}, {"lamp_id": "GAR-0005", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.822674, "lng": -100.6005462}, {"lamp_id": "GAR-0006", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8225101, "lng": -100.6009962}, {"lamp_id": "GAR-0007", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8225157, "lng": -100.6014888}, {"lamp_id": "GAR-0008", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8223601, "lng": -100.6019407}, {"lamp_id": "GAR-0009", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8189569, "lng": -100.5971344}, {"lamp_id": "GAR-0010", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8194107, "lng": -100.5971701}, {"lamp_id": "GAR-0011", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8198289, "lng": -100.5973786}, {"lamp_id": "GAR-0012", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8202833, "lng": -100.597412}, {"lamp_id": "GAR-0013", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "80", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8207014, "lng": -100.5976205}, {"lamp_id": "GAR-0014", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "250", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8211553, "lng": -100.5976561}, {"lamp_id": "GAR-0015", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8215683, "lng": -100.5978852}, {"lamp_id": "GAR-0016", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8220111, "lng": -100.5979619}, {"lamp_id": "GAR-0017", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8224179, "lng": -100.5982128}, {"lamp_id": "GAR-0018", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8228593, "lng": -100.5982938}, {"lamp_id": "GAR-0019", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8223105, "lng": -100.6011163}, {"lamp_id": "GAR-0020", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8219294, "lng": -100.6008567}, {"lamp_id": "GAR-0021", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "250", "comentarios": "Censado/Revisado", "circuito": 1, "lat": 25.8214973, "lng": -100.6008178}, {"lamp_id": "GAR-0022", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8210911, "lng": -100.6006526}, {"lamp_id": "GAR-0023", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.820647, "lng": -100.6006525}, {"lamp_id": "GAR-0024", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "80", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8202898, "lng": -100.6002275}, {"lamp_id": "GAR-0025", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "80", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.820706, "lng": -100.6003281}, {"lamp_id": "GAR-0026", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8211434, "lng": -100.6003282}, {"lamp_id": "GAR-0027", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.821541, "lng": -100.6005607}, {"lamp_id": "GAR-0028", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8264578, "lng": -100.6039506}, {"lamp_id": "GAR-0029", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8260808, "lng": -100.6041269}, {"lamp_id": "GAR-0030", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8214882, "lng": -100.5980526}, {"lamp_id": "GAR-0031", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8213268, "lng": -100.5985051}, {"lamp_id": "GAR-0032", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8213194, "lng": -100.5989932}, {"lamp_id": "GAR-0033", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8211516, "lng": -100.5994442}, {"lamp_id": "GAR-0034", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8211448, "lng": -100.5999324}, {"lamp_id": "GAR-0035", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8209797, "lng": -100.6003841}, {"lamp_id": "GAR-0036", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8209719, "lng": -100.6008721}, {"lamp_id": "GAR-0037", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8207994, "lng": -100.601322}, {"lamp_id": "GAR-0038", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8207816, "lng": -100.6018076}, {"lamp_id": "GAR-0039", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8219367, "lng": -100.5982257}, {"lamp_id": "GAR-0040", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8217702, "lng": -100.5986777}, {"lamp_id": "GAR-0041", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8217634, "lng": -100.5991653}, {"lamp_id": "GAR-0042", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8215969, "lng": -100.5996173}, {"lamp_id": "GAR-0043", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8215922, "lng": -100.6001054}, {"lamp_id": "GAR-0044", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8207107, "lng": -100.599772}, {"lamp_id": "GAR-0045", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8205575, "lng": -100.6002259}, {"lamp_id": "GAR-0046", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8205367, "lng": -100.6007108}, {"lamp_id": "GAR-0047", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8203618, "lng": -100.6011599}, {"lamp_id": "GAR-0048", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 2, "lat": 25.8203463, "lng": -100.6016463}, {"lamp_id": "GAR-0049", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8225268, "lng": -100.6000189}, {"lamp_id": "GAR-0050", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8221262, "lng": -100.5998114}, {"lamp_id": "GAR-0051", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8216887, "lng": -100.599789}, {"lamp_id": "GAR-0052", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8212848, "lng": -100.5995967}, {"lamp_id": "GAR-0053", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.820843, "lng": -100.5995976}, {"lamp_id": "GAR-0054", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8204355, "lng": -100.599425}, {"lamp_id": "GAR-0055", "tipo": "LED", "estatus": "DIRECTA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.822388, "lng": -100.5983993}, {"lamp_id": "GAR-0056", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8222223, "lng": -100.5988502}, {"lamp_id": "GAR-0057", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8222159, "lng": -100.5993391}, {"lamp_id": "GAR-0058", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8220548, "lng": -100.6002813}, {"lamp_id": "GAR-0059", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8219005, "lng": -100.6007346}, {"lamp_id": "GAR-0060", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8218847, "lng": -100.6012212}, {"lamp_id": "GAR-0061", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8216988, "lng": -100.601667}, {"lamp_id": "GAR-0062", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8216725, "lng": -100.6021509}, {"lamp_id": "GAR-0063", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8210385, "lng": -100.5990984}, {"lamp_id": "GAR-0064", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8206302, "lng": -100.5989178}, {"lamp_id": "GAR-0065", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8228557, "lng": -100.6017813}, {"lamp_id": "GAR-0066", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8232761, "lng": -100.6019219}, {"lamp_id": "GAR-0067", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8237141, "lng": -100.6018838}, {"lamp_id": "GAR-0068", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8238661, "lng": -100.6015979}, {"lamp_id": "GAR-0069", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8234459, "lng": -100.6014563}, {"lamp_id": "GAR-0070", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8230079, "lng": -100.6014931}, {"lamp_id": "GAR-0071", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8241403, "lng": -100.6014324}, {"lamp_id": "GAR-0072", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8240177, "lng": -100.6019003}, {"lamp_id": "GAR-0073", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8240572, "lng": -100.6023871}, {"lamp_id": "GAR-0074", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8239326, "lng": -100.6028548}, {"lamp_id": "GAR-0075", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8237991, "lng": -100.6023819}, {"lamp_id": "GAR-0076", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8233792, "lng": -100.6022399}, {"lamp_id": "GAR-0077", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.822941, "lng": -100.6022763}, {"lamp_id": "GAR-0078", "tipo": "LED", "estatus": "DAÑADA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8237329, "lng": -100.6029781}, {"lamp_id": "GAR-0079", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8233125, "lng": -100.6028389}, {"lamp_id": "GAR-0080", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8228742, "lng": -100.6028782}, {"lamp_id": "GAR-0081", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8224843, "lng": -100.6025289}, {"lamp_id": "GAR-0082", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8226376, "lng": -100.6020717}, {"lamp_id": "GAR-0083", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 3, "lat": 25.8227905, "lng": -100.6011279}, {"lamp_id": "GAR-0084", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8239019, "lng": -100.6012058}, {"lamp_id": "GAR-0085", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8234801, "lng": -100.6010682}, {"lamp_id": "GAR-0086", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8230429, "lng": -100.6011094}, {"lamp_id": "GAR-0087", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8241781, "lng": -100.6004205}, {"lamp_id": "GAR-0088", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8243049, "lng": -100.5999531}, {"lamp_id": "GAR-0089", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8242723, "lng": -100.5994671}, {"lamp_id": "GAR-0090", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8241174, "lng": -100.5991627}, {"lamp_id": "GAR-0091", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8237241, "lng": -100.5989482}, {"lamp_id": "GAR-0092", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8232855, "lng": -100.5989063}, {"lamp_id": "GAR-0093", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8247318, "lng": -100.5992048}, {"lamp_id": "GAR-0094", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8239738, "lng": -100.600686}, {"lamp_id": "GAR-0095", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8235537, "lng": -100.6005422}, {"lamp_id": "GAR-0096", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.823116, "lng": -100.6005769}, {"lamp_id": "GAR-0097", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8228932, "lng": -100.6002581}, {"lamp_id": "GAR-0098", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8230832, "lng": -100.5998178}, {"lamp_id": "GAR-0099", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8231146, "lng": -100.5993311}, {"lamp_id": "GAR-0100", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8232847, "lng": -100.5996972}, {"lamp_id": "GAR-0101", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8237047, "lng": -100.5998398}, {"lamp_id": "GAR-0102", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8241427, "lng": -100.5998039}, {"lamp_id": "GAR-0103", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8240142, "lng": -100.6002857}, {"lamp_id": "GAR-0104", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8235947, "lng": -100.6001415}, {"lamp_id": "GAR-0105", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8231566, "lng": -100.6001757}, {"lamp_id": "GAR-0106", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8228187, "lng": -100.5989253}, {"lamp_id": "GAR-0107", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8224186, "lng": -100.5991226}, {"lamp_id": "GAR-0108", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8223119, "lng": -100.5996219}, {"lamp_id": "GAR-0109", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "400", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8214268, "lng": -100.6010033}, {"lamp_id": "GAR-0110", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.821259, "lng": -100.6014541}, {"lamp_id": "GAR-0111", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "400", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8212477, "lng": -100.6019415}, {"lamp_id": "GAR-0112", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8213439, "lng": -100.6023709}, {"lamp_id": "GAR-0113", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8210574, "lng": -100.6020351}, {"lamp_id": "GAR-0114", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "400", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8211345, "lng": -100.5985693}, {"lamp_id": "GAR-0115", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8213139, "lng": -100.5980008}, {"lamp_id": "GAR-0116", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8209224, "lng": -100.5982875}, {"lamp_id": "GAR-0117", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8207248, "lng": -100.5986816}, {"lamp_id": "GAR-0118", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8204906, "lng": -100.5990794}, {"lamp_id": "GAR-0119", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8203282, "lng": -100.5995146}, {"lamp_id": "GAR-0120", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8201212, "lng": -100.5999315}, {"lamp_id": "GAR-0121", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8200944, "lng": -100.600435}, {"lamp_id": "GAR-0122", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8199253, "lng": -100.6008655}, {"lamp_id": "GAR-0123", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "400", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8199044, "lng": -100.6013706}, {"lamp_id": "GAR-0124", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8267273, "lng": -100.5998573}, {"lamp_id": "GAR-0125", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8266562, "lng": -100.6004273}, {"lamp_id": "GAR-0126", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.826685, "lng": -100.6008553}, {"lamp_id": "GAR-0127", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8266204, "lng": -100.6014253}, {"lamp_id": "GAR-0128", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8266908, "lng": -100.6018534}, {"lamp_id": "GAR-0129", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.8266614, "lng": -100.6024234}, {"lamp_id": "GAR-0130", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.826699, "lng": -100.6028507}, {"lamp_id": "GAR-0131", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 4, "lat": 25.826551, "lng": -100.603409}, {"lamp_id": "GAR-0132", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.826735, "lng": -100.6036412}, {"lamp_id": "GAR-0133", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8250723, "lng": -100.5990247}, {"lamp_id": "GAR-0134", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8254786, "lng": -100.5992542}, {"lamp_id": "GAR-0135", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8259336, "lng": -100.5993123}, {"lamp_id": "GAR-0136", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8263398, "lng": -100.5995418}, {"lamp_id": "GAR-0137", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.821851, "lng": -100.6016652}, {"lamp_id": "GAR-0138", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8267584, "lng": -100.6043283}, {"lamp_id": "GAR-0139", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8268893, "lng": -100.6038677}, {"lamp_id": "GAR-0140", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8240524, "lng": -100.604159}, {"lamp_id": "GAR-0141", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8241774, "lng": -100.603692}, {"lamp_id": "GAR-0142", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8241407, "lng": -100.6032049}, {"lamp_id": "GAR-0143", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "400", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.824266, "lng": -100.6027379}, {"lamp_id": "GAR-0144", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8242338, "lng": -100.6022514}, {"lamp_id": "GAR-0145", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8243654, "lng": -100.6017852}, {"lamp_id": "GAR-0146", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8243351, "lng": -100.6012989}, {"lamp_id": "GAR-0147", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8244667, "lng": -100.6008327}, {"lamp_id": "GAR-0148", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8244364, "lng": -100.6003464}, {"lamp_id": "GAR-0149", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8245679, "lng": -100.5998802}, {"lamp_id": "GAR-0150", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8245366, "lng": -100.5994069}, {"lamp_id": "GAR-0151", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8246685, "lng": -100.5989413}, {"lamp_id": "GAR-0152", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8233578, "lng": -100.598481}, {"lamp_id": "GAR-0153", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8237651, "lng": -100.5987147}, {"lamp_id": "GAR-0154", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8242228, "lng": -100.5987531}, {"lamp_id": "GAR-0155", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8205152, "lng": -100.6020043}, {"lamp_id": "GAR-0156", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8223516, "lng": -100.6039694}, {"lamp_id": "GAR-0157", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8223546, "lng": -100.6034932}, {"lamp_id": "GAR-0158", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8222055, "lng": -100.603029}, {"lamp_id": "GAR-0159", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8223505, "lng": -100.6025491}, {"lamp_id": "GAR-0160", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8228407, "lng": -100.6025857}, {"lamp_id": "GAR-0161", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8239462, "lng": -100.6036435}, {"lamp_id": "GAR-0162", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8238215, "lng": -100.6041038}, {"lamp_id": "GAR-0163", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8225994, "lng": -100.603534}, {"lamp_id": "GAR-0164", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8225878, "lng": -100.6040221}, {"lamp_id": "GAR-0165", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8227645, "lng": -100.6034313}, {"lamp_id": "GAR-0166", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8231849, "lng": -100.6035721}, {"lamp_id": "GAR-0167", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8236228, "lng": -100.6035344}, {"lamp_id": "GAR-0168", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8228251, "lng": -100.6038321}, {"lamp_id": "GAR-0169", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8232477, "lng": -100.6039647}, {"lamp_id": "GAR-0170", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.823685, "lng": -100.6039184}, {"lamp_id": "GAR-0171", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8231965, "lng": -100.6042671}, {"lamp_id": "GAR-0172", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8223501, "lng": -100.5989825}, {"lamp_id": "GAR-0173", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8227411, "lng": -100.5987317}, {"lamp_id": "GAR-0174", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8240879, "lng": -100.5972362}, {"lamp_id": "GAR-0175", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8254806, "lng": -100.598958}, {"lamp_id": "GAR-0176", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8256118, "lng": -100.5984717}, {"lamp_id": "GAR-0177", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8255144, "lng": -100.5979652}, {"lamp_id": "GAR-0178", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8256359, "lng": -100.5974795}, {"lamp_id": "GAR-0179", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.826342, "lng": -100.6033219}, {"lamp_id": "GAR-0180", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8264796, "lng": -100.6028592}, {"lamp_id": "GAR-0181", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8264559, "lng": -100.6023711}, {"lamp_id": "GAR-0182", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8265975, "lng": -100.601909}, {"lamp_id": "GAR-0183", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8265852, "lng": -100.6014228}, {"lamp_id": "GAR-0184", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8263312, "lng": -100.6036087}, {"lamp_id": "GAR-0185", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8259081, "lng": -100.6034648}, {"lamp_id": "GAR-0186", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8254734, "lng": -100.6034994}, {"lamp_id": "GAR-0187", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8250504, "lng": -100.6033548}, {"lamp_id": "GAR-0188", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8246158, "lng": -100.6033894}, {"lamp_id": "GAR-0189", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8259089, "lng": -100.6038922}, {"lamp_id": "GAR-0190", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8254892, "lng": -100.6037488}, {"lamp_id": "GAR-0191", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8250511, "lng": -100.6037839}, {"lamp_id": "GAR-0192", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "54", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8246314, "lng": -100.6036405}, {"lamp_id": "GAR-0193", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 5, "lat": 25.8255195, "lng": -100.6040756}, {"lamp_id": "GAR-0194", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.824425, "lng": -100.6042915}, {"lamp_id": "GAR-0195", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8245474, "lng": -100.6038228}, {"lamp_id": "GAR-0196", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.82466, "lng": -100.5998331}, {"lamp_id": "GAR-0197", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8245318, "lng": -100.6002999}, {"lamp_id": "GAR-0198", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8244372, "lng": -100.6012532}, {"lamp_id": "GAR-0199", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8244709, "lng": -100.6017398}, {"lamp_id": "GAR-0200", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.824246, "lng": -100.6031597}, {"lamp_id": "GAR-0201", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.824278, "lng": -100.6036461}, {"lamp_id": "GAR-0202", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8247411, "lng": -100.6040836}, {"lamp_id": "GAR-0203", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.825087, "lng": -100.6041457}, {"lamp_id": "GAR-0204", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8261766, "lng": -100.6000555}, {"lamp_id": "GAR-0205", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8257582, "lng": -100.5999073}, {"lamp_id": "GAR-0206", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8253198, "lng": -100.5999374}, {"lamp_id": "GAR-0207", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8261645, "lng": -100.6004534}, {"lamp_id": "GAR-0208", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8257462, "lng": -100.6003049}, {"lamp_id": "GAR-0209", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8253078, "lng": -100.6003345}, {"lamp_id": "GAR-0210", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8248895, "lng": -100.600186}, {"lamp_id": "GAR-0211", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8261527, "lng": -100.6008477}, {"lamp_id": "GAR-0212", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8257331, "lng": -100.6007039}, {"lamp_id": "GAR-0213", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.825295, "lng": -100.6007386}, {"lamp_id": "GAR-0214", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8248754, "lng": -100.6005949}, {"lamp_id": "GAR-0215", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8250266, "lng": -100.6010167}, {"lamp_id": "GAR-0216", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.825446, "lng": -100.6011593}, {"lamp_id": "GAR-0217", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8258846, "lng": -100.6011235}, {"lamp_id": "GAR-0218", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.826304, "lng": -100.6012661}, {"lamp_id": "GAR-0219", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8249882, "lng": -100.5995629}, {"lamp_id": "GAR-0220", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8248551, "lng": -100.6000291}, {"lamp_id": "GAR-0221", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8248839, "lng": -100.600515}, {"lamp_id": "GAR-0222", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8247567, "lng": -100.6009804}, {"lamp_id": "GAR-0223", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8261821, "lng": -100.5997284}, {"lamp_id": "GAR-0224", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8257895, "lng": -100.5995101}, {"lamp_id": "GAR-0225", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8253521, "lng": -100.5994645}, {"lamp_id": "GAR-0226", "tipo": "ADITMET", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8263245, "lng": -100.6009865}, {"lamp_id": "GAR-0227", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8264223, "lng": -100.6005098}, {"lamp_id": "GAR-0228", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8263554, "lng": -100.600028}, {"lamp_id": "GAR-0229", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8247675, "lng": -100.6016932}, {"lamp_id": "GAR-0230", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8246355, "lng": -100.6021584}, {"lamp_id": "GAR-0231", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8246652, "lng": -100.6026456}, {"lamp_id": "GAR-0232", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8245348, "lng": -100.603111}, {"lamp_id": "GAR-0233", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8258822, "lng": -100.6032299}, {"lamp_id": "GAR-0234", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8254636, "lng": -100.6030825}, {"lamp_id": "GAR-0235", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8250253, "lng": -100.6031133}, {"lamp_id": "GAR-0236", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8246067, "lng": -100.602966}, {"lamp_id": "GAR-0237", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8263443, "lng": -100.6016964}, {"lamp_id": "GAR-0238", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "100", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8262008, "lng": -100.6021577}, {"lamp_id": "GAR-0239", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "400", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8262182, "lng": -100.6026452}, {"lamp_id": "GAR-0240", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "106", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8260746, "lng": -100.6031065}, {"lamp_id": "GAR-0241", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8260935, "lng": -100.6016472}, {"lamp_id": "GAR-0242", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8256728, "lng": -100.6015042}, {"lamp_id": "GAR-0243", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8252355, "lng": -100.60154}, {"lamp_id": "GAR-0244", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8248149, "lng": -100.601397}, {"lamp_id": "GAR-0245", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8259889, "lng": -100.602429}, {"lamp_id": "GAR-0246", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8255699, "lng": -100.6022829}, {"lamp_id": "GAR-0247", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8259353, "lng": -100.6028309}, {"lamp_id": "GAR-0248", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8255166, "lng": -100.602684}, {"lamp_id": "GAR-0249", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.825317, "lng": -100.6021363}, {"lamp_id": "GAR-0250", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8251847, "lng": -100.6026018}, {"lamp_id": "GAR-0251", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8260425, "lng": -100.6020286}, {"lamp_id": "GAR-0252", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8256223, "lng": -100.6018869}, {"lamp_id": "GAR-0253", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8251843, "lng": -100.6019237}, {"lamp_id": "GAR-0254", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8242686, "lng": -100.5975235}, {"lamp_id": "GAR-0255", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8240194, "lng": -100.5979244}, {"lamp_id": "GAR-0256", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8239102, "lng": -100.598396}, {"lamp_id": "GAR-0257", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8195623, "lng": -100.6041499}, {"lamp_id": "GAR-0258", "tipo": "LED", "estatus": "ENCENDIDA", "capacidad": "50", "comentarios": "Censado/Revisado", "circuito": 6, "lat": 25.8199849, "lng": -100.6043423}];
+const SUPABASE_URL = "https://qxdnbkflhxwtlgfukfow.supabase.co";
+const SUPABASE_KEY = "sb_publishable_UY9HQKWdAiSbPKqKrUySOw_BQQ1rH-W";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let reportCache=[];
+const STYLES={light:'mapbox://styles/mapbox/light-v11',dark:'mapbox://styles/mapbox/dark-v11',satellite:'mapbox://styles/mapbox/satellite-streets-v12',streets:'mapbox://styles/mapbox/streets-v12'};
+let map,markers=[],selected=null,buildings=true;
+const $=id=>document.getElementById(id);
+function extractLampIdFromReport(r){
+  // Soporta las 3 formas que hemos usado durante las pruebas:
+  // 1) reports.lamp_id = 'GAR-0008'
+  // 2) reports.comments contiene 'LAMP_ID:GAR-0008'
+  // 3) reports.folio contiene directamente 'GAR-0008' (si alguna vez se usó así)
+  const direct = (r.lamp_id || '').toString().trim();
+  if (/^GAR-\d{4}$/i.test(direct)) return direct.toUpperCase();
+
+  const comment = (r.comments || '').toString();
+  const match = comment.match(/LAMP_ID\s*:\s*(GAR-\d{4})/i);
+  if (match) return match[1].toUpperCase();
+
+  const folio = (r.folio || '').toString().trim();
+  if (/^GAR-\d{4}$/i.test(folio)) return folio.toUpperCase();
+
+  return '';
+}
+function cleanComment(r){
+  return (r.comments || '')
+    .toString()
+    .replace(/LAMP_ID\s*:\s*GAR-\d{4}\s*\|?\s*/i,'')
+    .trim();
+}
+function normalizeReport(r){
+  const lampId = extractLampIdFromReport(r);
+  return {
+    id: r.id ? 'GAR-2026-'+String(r.id).padStart(6,'0') : 'GAR-2026-'+String(Date.now()).slice(-6),
+    raw_id: r.id,
+    lamp_id: lampId,
+    failure_type: r.issue_type || r.failure_type || 'Reporte ciudadano',
+    status: r.status || 'ACTIVO',
+    created_at: r.created_at || new Date().toISOString(),
+    lat: r.latitude ?? r.user_lat ?? null,
+    lng: r.longitude ?? r.user_lng ?? null,
+    comment: cleanComment(r),
+    source: 'QR ciudadano'
+  };
+}
+async function loadReports(){
+  const {data,error}=await supabaseClient
+    .from('reports_garcia')
+    .select('id,folio,lamp_id,issue_type,failure_type,comments,latitude,longitude,user_lat,user_lng,status,created_at')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    console.error('Error cargando reportes desde Supabase:', error);
+    reportCache=[];
+    return;
+  }
+
+  // Solo se consideran reportes que realmente puedan relacionarse con una luminaria del inventario.
+  reportCache=(data||[])
+    .map(normalizeReport)
+    .filter(r => r.lamp_id && LAMPS.some(l => l.lamp_id === r.lamp_id));
+}
+function reports(){return reportCache}
+function reportsByLamp(id){return reportCache.filter(r=>r.lamp_id===id)}
+function hasReport(id){return reportsByLamp(id).length>0}
+function unique(arr){return [...new Set(arr.filter(Boolean))]}
+function counts(arr,key){return arr.reduce((a,x)=>{const v=x[key]||'Sin dato';a[v]=(a[v]||0)+1;return a},{})}
+function initKpis(){$('kpiTotal').textContent=LAMPS.length.toLocaleString('es-MX');$('kpiReported').textContent=unique(reports().map(r=>r.lamp_id)).length.toLocaleString('es-MX');$('kpiOff').textContent=LAMPS.filter(x=>{const s=(x.estatus||'').toLowerCase();return s.includes('apagada')||s.includes('dañada')||s.includes('danada');}).length.toLocaleString('es-MX');$('kpiTypes').textContent=unique(LAMPS.map(x=>x.tipo)).length;$('kpiCaps').textContent=unique(LAMPS.map(x=>x.capacidad)).length;}
+function fillFilters(){unique(LAMPS.map(x=>x.tipo)).sort().forEach(t=>{$('typeFilter').insertAdjacentHTML('beforeend',`<option value="${t}">${t}</option>`)});}
+function estatusColor(e){const s=(e||'').toLowerCase();if(s.includes('dañada')||s.includes('danada'))return '#dd6b20';if(s.includes('apagada'))return '#ef4444';if(s.includes('directa'))return '#7a1f3d';return '#12b76a';}
+function lampHTML(l){let qr=reportsByLamp(l.lamp_id);return `<div class="row"><span>ID</span><span>${l.lamp_id}</span></div><div class="row"><span>Circuito</span><span>${l.circuito??'-'}</span></div><div class="row"><span>Tipo</span><span>${l.tipo||'-'}</span></div><div class="row"><span>Estatus</span><span style="color:${estatusColor(l.estatus)};font-weight:800">${l.estatus||'-'}</span></div><div class="row"><span>Capacidad</span><span>${l.capacidad||'-'} W</span></div><div class="row"><span>Lat/Lng</span><span>${Number(l.lat).toFixed(6)}, ${Number(l.lng).toFixed(6)}</span></div><div class="row"><span>Reportes QR activos</span><span style="color:${qr.length?'#ef4444':'#12b76a'}">${qr.length}</span></div>`}
+function historyHTML(l){const list=reportsByLamp(l.lamp_id); if(!list.length)return '<p style="margin:0;color:#7b8798;font-weight:800">Sin reportes ciudadanos registrados para esta luminaria.</p>'; return list.map(r=>`<div class="event active"><span class="dot red"></span><div><strong>${r.failure_type} <span style="float:right;color:#ef4444">${r.status}</span></strong><small>${new Date(r.created_at).toLocaleString('es-MX')} · ${r.source||'QR ciudadano'}</small>${r.comment?`<small>${r.comment}</small>`:''}<small>Folio: ${r.id}</small></div></div>`).join('')}
+function summaryHTML(){const byType=counts(LAMPS,'tipo'); const top=Object.entries(byType).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`<div class="row"><span>${k}</span><span>${v}</span></div>`).join(''); return `<div class="row"><span>Luminarias reportadas</span><span>${unique(reports().map(r=>r.lamp_id)).length}</span></div><div class="row"><span>Total reportes QR</span><span>${reports().length}</span></div>${top}`}
+function selectLamp(l, fly = true) {
+  selected = l;
+
+  $('currentId').textContent = l.lamp_id;
+  $('currentStatus').textContent = hasReport(l.lamp_id) ? 'REPORTE ACTIVO' : 'Normal';
+  $('currentStatus').className = 'statusPill ' + (hasReport(l.lamp_id) ? 'reported' : '');
+
+  $('lampInfo').innerHTML = lampHTML(l);
+  $('historyList').innerHTML = historyHTML(l);
+  $('summaryList').innerHTML = summaryHTML();
+
+  updateSelectedLayer();
+
+  if (fly) {
+    map.flyTo({
+      center: [Number(l.lng), Number(l.lat)],
+      zoom: 18,
+      pitch: buildings ? 62 : 35,
+      bearing: -18,
+      essential: true
+    });
+  }
+}
+
+function add3D(){if(!map.getLayer('3d-buildings')){const layers=map.getStyle().layers;let labelLayerId;for(const layer of layers){if(layer.type==='symbol'&&layer.layout&&layer.layout['text-field']){labelLayerId=layer.id;break;}}map.addLayer({id:'3d-buildings',source:'composite','source-layer':'building',filter:['==','extrude','true'],type:'fill-extrusion',minzoom:15,paint:{'fill-extrusion-color':'#9fb7d1','fill-extrusion-height':['interpolate',['linear'],['zoom'],15,0,16,['get','height']],'fill-extrusion-base':['interpolate',['linear'],['zoom'],15,0,16,['get','min_height']],'fill-extrusion-opacity':0.62}},labelLayerId);}}
+function lampFeature(l) {
+  const reported = hasReport(l.lamp_id);
+
+  return {
+    type: 'Feature',
+    geometry: {
+      type: 'Point',
+      coordinates: [Number(l.lng), Number(l.lat)]
+    },
+    properties: {
+      danada: ((l.estatus||'').toLowerCase().includes('dañada')||(l.estatus||'').toLowerCase().includes('danada')),
+      lamp_id: l.lamp_id,
+      tipo: l.tipo || '',
+      capacidad: l.capacidad || '',
+      reported: reported,
+      report_count: reportsByLamp(l.lamp_id).length
+    }
+  };
+}
+
+function getFilteredLamps() {
+  const type = $('typeFilter').value;
+  const status = $('statusFilter').value;
+  const q = $('searchInput').value.trim().toLowerCase();
+
+  return LAMPS.filter(l => {
+
+    const searchableText =
+      `${l.lamp_id} ${l.tipo} ${l.capacidad}`.toLowerCase();
+
+    if (type && l.tipo !== type) return false;
+
+    // NUEVO FILTRO POR ESTADO REAL DE LA LÁMPARA
+    if (
+      status &&
+      String(l.estatus || '').trim().toUpperCase() !== status
+    ) {
+      return false;
+    }
+
+    if (q && !searchableText.includes(q)) return false;
+
+    return true;
+  });
+}
+function getLampFeatureCollection(lamps) {
+  return {
+    type: 'FeatureCollection',
+    features: lamps.map(lampFeature)
+  };
+}
+
+function loadMapImage(name, url) {
+  return new Promise((resolve, reject) => {
+    if (map.hasImage(name)) {
+      resolve();
+      return;
+    }
+
+    map.loadImage(url, (error, image) => {
+      if (error) {
+        console.error('No se pudo cargar el icono:', url, error);
+        reject(error);
+        return;
+      }
+
+      if (!map.hasImage(name)) {
+        map.addImage(name, image);
+      }
+
+      resolve();
+    });
+  });
+}
+
+// Ajuste de orientación de iconos: si los PNG se ven invertidos, cambia icon-rotate a 0 o 180 en lamp-icons-layer.
+async function setupLampIconLayers() {
+  // Iconos locales: deben estar en la misma carpeta del HTML.
+  // lred.png  = luminaria dañada
+  // laverde.png = luminaria encendida / normal
+  const iconPromises = [
+    loadMapImage('lamp-red-icon', 'laverde.png'),
+loadMapImage('lamp-green-icon', 'lred.png')
+  ];
+
+  let iconsReady = true;
+  try {
+    await Promise.all(iconPromises);
+  } catch (err) {
+    iconsReady = false;
+    console.warn('[Lámparas] No se pudieron cargar lred.png/laverde.png. Se usará respaldo con círculos.', err);
+  }
+
+  if (!map.getSource('lamp-icons-source')) {
+    map.addSource('lamp-icons-source', {
+      type: 'geojson',
+      data: getLampFeatureCollection([])
+    });
+  }
+
+  if (!map.getSource('selected-lamp-source')) {
+    map.addSource('selected-lamp-source', {
+      type: 'geojson',
+      data: getLampFeatureCollection([])
+    });
+  }
+
+  // Pulso rojo SOLO para luminarias DAÑADA.
+  if (!map.getLayer('lamp-alert-pulse-layer')) {
+    map.addLayer({
+      id: 'lamp-alert-pulse-layer',
+      type: 'circle',
+      source: 'lamp-icons-source',
+      filter: ['==', ['get', 'danada'], true],
+      paint: {
+        'circle-color': '#ef4444',
+        'circle-radius': 6,
+        'circle-opacity': 0.35,
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 1.6
+      }
+    });
+  }
+
+  if (!map.getLayer('lamp-selected-layer')) {
+    map.addLayer({
+      id: 'lamp-selected-layer',
+      type: 'circle',
+      source: 'selected-lamp-source',
+      paint: {
+        'circle-color': '#7a1f3d',
+        'circle-radius': 22,
+        'circle-opacity': 0.22,
+        'circle-stroke-color': '#7a1f3d',
+        'circle-stroke-width': 3
+      }
+    });
+  }
+
+  if (!map.getLayer('lamp-icons-layer')) {
+    if (iconsReady) {
+      map.addLayer({
+        id: 'lamp-icons-layer',
+        type: 'symbol',
+        source: 'lamp-icons-source',
+        layout: {
+          'icon-image': [
+            'case',
+            ['==', ['get', 'danada'], true], 'lamp-red-icon',
+            'lamp-green-icon'
+          ],
+          'icon-size': [
+            'interpolate', ['linear'], ['zoom'],
+            12, 0.045,
+            15, 0.060,
+            18, 0.085
+          ],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'icon-anchor': 'center'
+        }
+      });
+    } else {
+      map.addLayer({
+        id: 'lamp-icons-layer',
+        type: 'circle',
+        source: 'lamp-icons-source',
+        paint: {
+          'circle-color': [
+            'case',
+            ['==', ['get', 'danada'], true], '#ef4444',
+            '#12b76a'
+          ],
+          'circle-radius': [
+            'interpolate', ['linear'], ['zoom'],
+            12, 3,
+            15, 5,
+            18, 8
+          ],
+          'circle-stroke-width': 1.1,
+          'circle-stroke-color': 'rgba(255,255,255,.85)',
+          'circle-opacity': 0.95
+        }
+      });
+    }
+  }
+
+  map.off('click', 'lamp-icons-layer', handleLampIconClick);
+  map.on('click', 'lamp-icons-layer', handleLampIconClick);
+
+  map.off('mouseenter', 'lamp-icons-layer', handleLampIconEnter);
+  map.on('mouseenter', 'lamp-icons-layer', handleLampIconEnter);
+
+  map.off('mouseleave', 'lamp-icons-layer', handleLampIconLeave);
+  map.on('mouseleave', 'lamp-icons-layer', handleLampIconLeave);
+
+  startReportedBlink();
+}
+
+function handleLampIconClick(e) {
+  const feature = e.features && e.features[0];
+  if (!feature) return;
+
+  const lampId = feature.properties.lamp_id;
+  const lamp = LAMPS.find(x => x.lamp_id === lampId);
+
+  if (lamp) {
+    selectLamp(lamp);
+    showLampPopup(lamp);
+  }
+}
+
+function handleLampIconEnter() {
+  map.getCanvas().style.cursor = 'pointer';
+}
+
+function handleLampIconLeave() {
+  map.getCanvas().style.cursor = '';
+}
+
+function showLampPopup(l) {
+  const reported = hasReport(l.lamp_id);
+
+  const popupHtml = `
+    <div class="pop">
+      <h4>${l.lamp_id}</h4>
+      <div class="popLine">
+        <b>Tipo</b>
+        <span>${l.tipo}</span>
+      </div>
+      <div class="popLine">
+        <b>Capacidad</b>
+        <span>${l.capacidad} W</span>
+      </div>
+      <div class="popLine">
+        <b>Reportes QR</b>
+        <span style="color:${reported ? '#ef4444' : '#12b76a'}">
+          ${reportsByLamp(l.lamp_id).length}
+        </span>
+      </div>
+      <button class="btnPop" onclick="window.__selectLamp('${l.lamp_id}')">
+        Ver ficha
+      </button>
+    </div>
+  `;
+
+  new mapboxgl.Popup({ offset: 28 })
+    .setLngLat([Number(l.lng), Number(l.lat)])
+    .setHTML(popupHtml)
+    .addTo(map);
+}
+
+function updateSelectedLayer() {
+  if (!map || !map.getSource('selected-lamp-source')) return;
+
+  if (!selected) {
+    map.getSource('selected-lamp-source').setData(getLampFeatureCollection([]));
+    return;
+  }
+
+  map.getSource('selected-lamp-source').setData(getLampFeatureCollection([selected]));
+}
+
+let blinkAnimationStarted = false;
+
+function startReportedBlink() {
+  if (blinkAnimationStarted) return;
+  blinkAnimationStarted = true;
+
+  function animateBlink(timestamp) {
+    if (map && map.getLayer('lamp-alert-pulse-layer')) {
+      const t = (Math.sin(timestamp / 260) + 1) / 2;
+
+      map.setPaintProperty(
+        'lamp-alert-pulse-layer',
+        'circle-radius',
+4 + (t * 6)
+      );
+
+      map.setPaintProperty(
+        'lamp-alert-pulse-layer',
+        'circle-opacity',
+0.45 - (t * 0.35)
+      );
+
+      // Si la capa principal es de iconos, también hacemos respirar ligeramente las dañadas.
+      if (map.getLayer('lamp-icons-layer') && map.getLayer('lamp-icons-layer').type === 'symbol') {
+        map.setLayoutProperty(
+          'lamp-icons-layer',
+          'icon-size',
+          [
+            'interpolate', ['linear'], ['zoom'],
+            12, ['case', ['==', ['get', 'danada'], true], 0.050 + (t * 0.010), 0.045],
+            15, ['case', ['==', ['get', 'danada'], true], 0.066 + (t * 0.014), 0.060],
+            18, ['case', ['==', ['get', 'danada'], true], 0.092 + (t * 0.018), 0.085]
+          ]
+        );
+      }
+    }
+
+    requestAnimationFrame(animateBlink);
+  }
+
+  requestAnimationFrame(animateBlink);
+}
+
+async function renderMarkers() {
+  await setupLampIconLayers();
+
+  const visibleLamps = getFilteredLamps();
+  const source = map.getSource('lamp-icons-source');
+
+  if (source) {
+    source.setData(getLampFeatureCollection(visibleLamps));
+  }
+
+  updateSelectedLayer();
+}
+
+function fitVisibleLamps() {
+  const visibleLamps = getFilteredLamps();
+
+  if (!visibleLamps.length) return;
+
+  const bounds = new mapboxgl.LngLatBounds();
+
+  visibleLamps.forEach(l => {
+    bounds.extend([Number(l.lng), Number(l.lat)]);
+  });
+
+  map.fitBounds(bounds, {
+    padding: 90,
+    maxZoom: 18,
+    duration: 700
+  });
+}
+
+window.__selectLamp = (id) => {
+  const l = LAMPS.find(x => x.lamp_id === id);
+  if (l) {
+    selectLamp(l);
+    showLampPopup(l);
+  }
+};
+function fitAll(){const b=new mapboxgl.LngLatBounds(); LAMPS.forEach(l=>b.extend([l.lng,l.lat])); map.fitBounds(b,{padding:80,maxZoom:16})}
+function initMap() {
+  mapboxgl.accessToken = MAPBOX_TOKEN;
+
+  const first = LAMPS[0];
+
+  map = new mapboxgl.Map({
+    container: 'map',
+    style: STYLES.streets,
+    center: [Number(first.lng), Number(first.lat)],
+    zoom: 15,
+    pitch: 35,
+    bearing: -18,
+    antialias: true
+  });
+
+  map.addControl(
+    new mapboxgl.NavigationControl({ visualizePitch: true }),
+    'top-left'
+  );
+
+  map.on('load', async () => {
+    // GeoJSON NO carga al arrancar. Se carga solo al presionar botones.
+
+    try {
+      await renderMarkers();
+    } catch (err) {
+      console.error('[Lámparas] no se pudieron renderizar iconos, pero GeoJSON seguirá cargando:', err);
+    }
+
+    fitAll();
+    add3D();
+    setGeoVis();
+
+    const p = new URLSearchParams(location.search);
+    const id = p.get('lamp_id') || p.get('id');
+
+    if (id) {
+      const l = LAMPS.find(x => x.lamp_id === id);
+      if (l) {
+        setTimeout(() => selectLamp(l), 500);
+      }
+    }
+  });
+
+  map.on('style.load', async () => {
+    blinkAnimationStarted = false;
+    geoLayersReady = false; // Mapbox elimina fuentes/capas al cambiar de estilo; hay que recrearlas
+    geoLayersLoading = false;
+
+    if (buildings) {
+      setTimeout(add3D, 400);
+    }
+
+    setTimeout(async () => {
+      if (layerMpoVisible || layerColVisible) {
+        addGeoLayers(true).catch(err => console.error('[GeoJSON] fallo en style.load:', err));
+      }
+
+      try {
+        await renderMarkers();
+      } catch (err) {
+        console.error('[Lámparas] no se pudieron renderizar tras cambio de estilo:', err);
+      }
+
+      setGeoVis();
+    }, 300);
+  });
+
+  // Sin carga automática en idle: los GeoJSON solo se cargan bajo demanda con los botones.
+}
+
+document.querySelectorAll('.styleBtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.styleBtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');geoLayersReady=false;geoLayersLoading=false;map.setStyle(STYLES[b.dataset.style]);});
+$('btn3d').onclick=()=>{buildings=!buildings;if(buildings){add3D();map.easeTo({pitch:65,bearing:-25,duration:700})}else{if(map.getLayer('3d-buildings'))map.removeLayer('3d-buildings');map.easeTo({pitch:25,bearing:0,duration:700})}};
+$('btnFit').onclick=fitAll; $('btnSearch').onclick=()=>{const q=$('searchInput').value.trim().toLowerCase(); const l=LAMPS.find(x=>x.lamp_id.toLowerCase()===q)||LAMPS.find(x=>`${x.lamp_id} ${x.tipo} ${x.capacidad}`.toLowerCase().includes(q)); if(l)selectLamp(l); else renderMarkers();};
+$('searchInput').addEventListener('keyup', e => {
+  if (e.key === 'Enter') $('btnSearch').click();
+});
+
+$('typeFilter').onchange = async () => {
+  await renderMarkers();
+};
+
+$('statusFilter').onchange = async () => {
+  await renderMarkers();
+
+  if ($('statusFilter').value === 'reported') {
+    fitVisibleLamps();
+  }
+};
+$('btnGoogle').onclick=()=>{if(selected)window.open(`https://www.google.com/maps?q=${selected.lat},${selected.lng}`,'_blank')};
+$('btnClear').onclick = async () => {
+  await loadReports();
+  initKpis();
+  await renderMarkers();
+
+  if (selected) {
+    selectLamp(selected, false);
+  }
+};
+function subscribeReports() {
+  supabaseClient
+    .channel('public-reports-dashboard')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'reports' },
+      async () => {
+        await loadReports();
+        initKpis();
+        await renderMarkers();
+
+        if (selected) {
+          selectLamp(selected, false);
+        }
+      }
+    )
+    .subscribe();
+}
+
+async function boot() {
+  await loadReports();
+  initKpis();
+  fillFilters();
+  $('summaryList').innerHTML = summaryHTML();
+  initMap();
+  subscribeReports();
+}
+
+
+
+// ── CAPAS GEO EXTERNAS BAJO DEMANDA (GeoJSON EPSG:4326) ────────────────
+// Solo se carga cuando presionas el botón de Límite municipal.
+// Puedes usar rutas locales o URLs públicas de Supabase Storage.
+// >>> SUSTITUIR por el polígono (límite municipal) de García en EPSG:4326 que subas a Supabase Storage o sirvas por URL pública.
+const GEO_MPO = 'https://qxdnbkflhxwtlgfukfow.supabase.co/storage/v1/object/public/geojson/garcia4326.geojson';
+// >>> SUSTITUIR por las colonias/asentamientos de García en EPSG:4326 (opcional).
+
+var layerMpoVisible = false;
+var layerColVisible = false;
+var geoLayersLoading = false;
+var geoLayersReady = false;
+
+function geoStatus(msg, ok) {
+  let box = document.getElementById('geoStatusBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'geoStatusBox';
+    box.style.cssText = 'position:absolute;right:14px;bottom:14px;z-index:30;background:rgba(255,255,255,.94);border:1px solid #e0c2cd;border-radius:12px;padding:9px 12px;font:700 11px Plus Jakarta Sans,Arial;color:#4a0f24;box-shadow:0 4px 20px rgba(74,15,36,.14);max-width:310px';
+    const area = document.querySelector('.mapArea') || document.body;
+    area.appendChild(box);
+  }
+  box.textContent = msg;
+  box.style.borderColor = ok === false ? '#ef4444' : '#e0c2cd';
+  box.style.color = ok === false ? '#b42318' : '#4a0f24';
+}
+
+async function fetchGeoJson(url) {
+  const finalUrl = url + '?v=' + Date.now();
+
+  geoStatus('Solicitando ' + url + '…');
+  console.log('[GeoJSON] solicitando:', finalUrl);
+
+  const res = await fetch(finalUrl, { cache: 'no-store' });
+
+  console.log('[GeoJSON] respuesta:', res.status, res.headers.get('content-type'));
+
+  if (!res.ok) {
+    throw new Error(url + ' respondió HTTP ' + res.status);
+  }
+
+  const data = await res.json();
+  return normalizeGeoJson(data, url);
+}
+// ── Normalizador de GeoJSON (corrige errores típicos antes de pintar) ──────
+// - Acepta FeatureCollection, Feature o Geometry y los normaliza a FeatureCollection.
+// - Detecta coordenadas en orden [lat,lng] (invertido) y las voltea a [lng,lat].
+// - Detecta CRS proyectado (UTM/metros) y avisa con mensaje claro.
+// - Descarta features sin geometría válida para que Mapbox no rechace la fuente.
+function walkCoords(coords, fn) {
+  if (!coords) return;
+  if (typeof coords[0] === 'number' && typeof coords[1] === 'number') { fn(coords); return; }
+  coords.forEach(c => walkCoords(c, fn));
+}
+function normalizeGeoJson(data, label) {
+  label = label || 'GeoJSON';
+  if (!data || typeof data !== 'object') throw new Error(label + ': respuesta vacía o no es JSON');
+  if (data.type === 'Topology') throw new Error(label + ': es TopoJSON, no GeoJSON. Conviértelo a GeoJSON (EPSG:4326).');
+
+  // Normalizar a FeatureCollection
+  let fc;
+  if (data.type === 'FeatureCollection') fc = data;
+  else if (data.type === 'Feature') fc = { type:'FeatureCollection', features:[data] };
+  else if (data.type && data.coordinates) fc = { type:'FeatureCollection', features:[{ type:'Feature', properties:{}, geometry:data }] };
+  else throw new Error(label + ': no es un objeto GeoJSON reconocible (type=' + (data.type||'?') + ')');
+
+  // Inspeccionar coordenadas
+  let total = 0, latFuera = 0, gigantes = 0;
+  (fc.features||[]).forEach(f => f && f.geometry && walkCoords(f.geometry.coordinates, c => {
+    total++;
+    const ax = Math.abs(c[0]), ay = Math.abs(c[1]);
+    if (ay > 90) latFuera++;
+    if (ax > 180 || ay > 1000) gigantes++;
+  }));
+  if (total === 0) throw new Error(label + ': no tiene coordenadas (¿features sin geometría?)');
+
+  // CRS proyectado (metros): no se puede arreglar en el navegador
+  if (gigantes / total > 0.5) {
+    throw new Error(label + ': coordenadas en CRS proyectado (metros/UTM). Reproyecta a EPSG:4326 (lng/lat en grados).');
+  }
+
+  // Orden invertido [lat,lng] → voltear a [lng,lat]
+  if (latFuera / total > 0.5) {
+    console.warn('[GeoJSON] ' + label + ': coordenadas en orden [lat,lng]; volteando a [lng,lat].');
+    (fc.features||[]).forEach(f => f && f.geometry && walkCoords(f.geometry.coordinates, c => {
+      const x = c[0]; c[0] = c[1]; c[1] = x;
+    }));
+  }
+
+  // Quitar features sin geometría válida (Mapbox las rechaza)
+  fc.features = (fc.features||[]).filter(f => f && f.geometry && f.geometry.coordinates);
+  if (fc.features.length === 0) throw new Error(label + ': quedó sin features válidas tras la validación.');
+
+  return fc;
+}
+
+function geoBounds(data) {
+  const b = new mapboxgl.LngLatBounds();
+  function walk(coords) {
+    if (!coords) return;
+    if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+      const lng = coords[0], lat = coords[1];
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) b.extend([lng, lat]);
+      return;
+    }
+    coords.forEach(walk);
+  }
+  (data.features || []).forEach(f => f.geometry && walk(f.geometry.coordinates));
+  return b;
+}
+
+
+function safeAddLayer(layer, beforeId) {
+  if (map.getLayer(layer.id)) return;
+  if (beforeId && map.getLayer(beforeId)) map.addLayer(layer, beforeId);
+  else map.addLayer(layer);
+}
+
+function waitForMapStyleReady() {
+  // map.isStyleLoaded() falla con edificios 3D activos (composite source en proceso).
+  // map.getStyle() es suficiente: si devuelve un objeto, el estilo base ya está listo
+  // para aceptar addSource/addLayer aunque sigan cargando tiles.
+  return new Promise((resolve) => {
+    if (!map) return resolve(false);
+    if (map.getStyle && map.getStyle()) return resolve(true);
+    // Si el estilo aún no existe, esperar el primer evento load o style.load
+    const done = (ok) => resolve(ok);
+    map.once('load',       () => resolve(true));
+    map.once('style.load', () => resolve(true));
+    // Fallback poll por si los eventos ya pasaron
+    const t = setInterval(() => {
+      if (map && map.getStyle && map.getStyle()) { clearInterval(t); resolve(true); }
+    }, 80);
+    setTimeout(() => { clearInterval(t); resolve(false); }, 10000);
+  });
+}
+
+function removeGeoLayersIfExist() {
+  if (!map) return;
+  ['sng-col-label','sng-col-line','sng-col-fill','sng-mpo-line','sng-mpo-fill'].forEach(id => {
+    if (map.getLayer(id)) map.removeLayer(id);
+  });
+  ['sng-col','sng-mpo'].forEach(id => {
+    if (map.getSource(id)) map.removeSource(id);
+  });
+}
+
+async function addGeoLayers(forceReload = false) {
+  if (!map) return;
+
+  const styleReadyNow = await waitForMapStyleReady();
+  if (!styleReadyNow) {
+    console.warn('[GeoJSON] estilo aún no listo; reintentando sin romper flujo');
+    geoStatus('Mapa cargando estilo… reintentando GeoJSON', false);
+    setTimeout(() => addGeoLayers(forceReload).catch(err => console.warn('[GeoJSON] reintento pendiente:', err)), 700);
+    return;
+  }
+
+  // Regla clave: no confiamos en banderas. Validamos contra Mapbox.
+  const alreadyPainted =
+    map.getSource('sng-mpo') &&
+    map.getLayer('sng-mpo-line');
+
+  if (alreadyPainted && !forceReload) {
+    setGeoVis();
+    geoStatus('GeoJSON activos en el mapa', true);
+    return;
+  }
+
+  if (geoLayersLoading) {
+    // Si hay una carga en curso, espera y vuelve a validar. Evita que se quede bloqueado.
+    await new Promise(r => setTimeout(r, 350));
+    const okAfterWait = map.getSource('sng-mpo') && map.getLayer('sng-mpo-line');
+    if (okAfterWait) {
+      setGeoVis();
+      return;
+    }
+  }
+
+  geoLayersLoading = true;
+  geoLayersReady = false;
+  geoStatus('Cargando GeoJSON: municipio y colonias…');
+
+  try {
+    const mpoData = await fetchGeoJson(GEO_MPO);
+
+    const styleReadyAfterFetch = await waitForMapStyleReady();
+    if (!styleReadyAfterFetch) {
+      console.warn('[GeoJSON] datos listos, pero estilo no; reintentando pintar capas');
+      geoStatus('GeoJSON descargado; esperando estilo de Mapbox…', false);
+      setTimeout(() => addGeoLayers(true).catch(err => console.warn('[GeoJSON] reintento pintar:', err)), 700);
+      return;
+    }
+
+    // Al refrescar estilo, Mapbox elimina fuentes/capas. Rehacemos todo de forma limpia.
+    removeGeoLayersIfExist();
+
+    const beforeLampLayer = map.getLayer('lamp-alert-pulse-layer') ? 'lamp-alert-pulse-layer' : undefined;
+
+    map.addSource('sng-mpo', { type: 'geojson', data: mpoData });
+    safeAddLayer({
+      id: 'sng-mpo-fill',
+      type: 'fill',
+      source: 'sng-mpo',
+      layout: { visibility: layerMpoVisible ? 'visible' : 'none' },
+      paint: { 'fill-color': '#7a1f3d', 'fill-opacity': 0.16 }
+    }, beforeLampLayer);
+
+    safeAddLayer({
+      id: 'sng-mpo-line',
+      type: 'line',
+      source: 'sng-mpo',
+      layout: { visibility: layerMpoVisible ? 'visible' : 'none' },
+      paint: { 'line-color': '#003f8f', 'line-width': 4, 'line-opacity': 1 }
+    }, beforeLampLayer);
+
+    geoLayersReady = true;
+    window.__sngGeoBounds = geoBounds(mpoData);
+    setGeoVis();
+
+    console.log('[GeoJSON] capa de municipio agregada OK:', {
+      municipioSource: !!map.getSource('sng-mpo'),
+      municipioLine: !!map.getLayer('sng-mpo-line')
+    });
+
+    geoStatus('Límite municipal de García visible', true);
+  } catch (err) {
+    console.error('Error cargando GeoJSON externos:', err);
+    geoStatus('No pude pintar los GeoJSON: ' + err.message, false);
+  } finally {
+    geoLayersLoading = false;
+  }
+}
+
+function geoColEnter() {
+  if (layerColVisible) map.getCanvas().style.cursor = 'pointer';
+}
+
+function geoColLeave() {
+  map.getCanvas().style.cursor = '';
+}
+
+function geoColClick(e) {
+  if (!layerColVisible) return;
+  const p = e.features && e.features[0] ? e.features[0].properties : {};
+  const nombre = p.NOM_ASEN || p.nombre || p.Name || p.NOMBRE || '';
+  if (!nombre || nombre === 'NINGUNO') return;
+  new mapboxgl.Popup({ offset: 10 })
+    .setLngLat(e.lngLat)
+    .setHTML('<div style="font-family:inherit;padding:10px 14px;min-width:160px"><strong style="font-size:13px;color:#4a0f24;display:block;margin-bottom:4px">' + nombre + '</strong><span style="font-size:11px;color:#6b7a92">Colonia / asentamiento</span></div>')
+    .addTo(map);
+}
+
+function setGeoVis() {
+  if (!map) return;
+  const mv = layerMpoVisible ? 'visible' : 'none';
+  const cv = layerColVisible ? 'visible' : 'none';
+  ['sng-mpo-fill', 'sng-mpo-line'].forEach(id => {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', mv);
+  });
+  ['sng-col-fill', 'sng-col-line', 'sng-col-label'].forEach(id => {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', cv);
+  });
+}
+
+const btnMunicipio = document.getElementById('btnMunicipio');
+if (btnMunicipio) {
+  btnMunicipio.classList.remove('active');
+  btnMunicipio.onclick = async function() {
+    layerMpoVisible = !layerMpoVisible;
+    if (layerMpoVisible) {
+      await addGeoLayers();
+      if (window.__sngGeoBounds && !window.__sngGeoBounds.isEmpty()) {
+        map.fitBounds(window.__sngGeoBounds, { padding: 70, maxZoom: 13 });
+      }
+    }
+    setGeoVis();
+    btnMunicipio.classList.toggle('active', layerMpoVisible);
+  };
+}
+
+const btnColonias = document.getElementById('btnColonias');
+if (btnColonias) {
+  btnColonias.classList.remove('active');
+  btnColonias.onclick = async function() {
+    layerColVisible = !layerColVisible;
+    if (layerColVisible) {
+      await addGeoLayers();
+      if (window.__sngGeoBounds && !window.__sngGeoBounds.isEmpty()) {
+        map.fitBounds(window.__sngGeoBounds, { padding: 70, maxZoom: 13 });
+      }
+    }
+    setGeoVis();
+    btnColonias.classList.toggle('active', layerColVisible);
+  };
+}
+
+window.addEventListener('error', function(e) {
+  console.error('[ERROR GLOBAL]', e.message, e.error);
+  try { geoStatus('Error JS: ' + e.message, false); } catch (_) {}
+});
+
+// Boot va al final para que addGeoLayers y GEO_MPO ya existan antes de iniciar Mapbox.
+boot();
+</script>
+</body>
+</html>
